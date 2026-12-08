@@ -16,7 +16,7 @@ This directory contains the LaTeX source, figures, and compiled PDF for the COMP
 source .venv/tbsm/bin/activate
 python report/make_figures.py
 
-# 2. Compile CVPR PDF
+# 2. Compile report PDF
 cd report
 pdflatex -interaction=nonstopmode main.tex
 bibtex main

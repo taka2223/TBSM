@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="./report/main.pdf"><strong>Final Report (CVPR PDF)</strong></a> &middot;
+  <a href="./report/main.pdf"><strong>Final Report (PDF)</strong></a> &middot;
   <a href="https://taka2223.github.io/TBSM/"><strong>Results Webpage</strong></a> (<a href="./docs/index.html">source</a>) &middot;
   <a href="./DATASETS_AND_BENCHMARKS.md"><strong>Datasets &amp; Benchmarks</strong></a> &middot;
   <a href="./experiments/COURSE_PROJECT.md"><strong>Reproduction Guide</strong></a> &middot;
@@ -92,7 +92,7 @@ Controlling initialization, seed, optimizer, and RMS-calibrated IMQ scale ($\gam
 
 | Path | Description |
 | :--- | :--- |
-| [`report/`](./report/) | Official CVPR 2026 LaTeX source ([`main.tex`](./report/main.tex)), bibliography ([`references.bib`](./report/references.bib)), figure script ([`make_figures.py`](./report/make_figures.py)), and compiled 8-page report ([`main.pdf`](./report/main.pdf)). |
+| [`report/`](./report/) | LaTeX source ([`main.tex`](./report/main.tex), CVPR template), bibliography ([`references.bib`](./report/references.bib)), figure script ([`make_figures.py`](./report/make_figures.py)), and compiled 8-page report ([`main.pdf`](./report/main.pdf)). |
 | [`docs/`](./docs/) | Static GitHub Pages results webpage ([`index.html`](./docs/index.html), [`style.css`](./docs/style.css), curated figures, and synced [`final-report.pdf`](./docs/assets/final-report.pdf)). |
 | [`DATASETS_AND_BENCHMARKS.md`](./DATASETS_AND_BENCHMARKS.md) | Complete specification of all 4 benchmarks, preprocessing, SHA-256 checksums, and evaluation protocols. |
 | [`experiments/`](./experiments/) | Controlled experiment suites: Two Moons (`two_moons_tbsm.py`, `two_moons_diffusion.py`, `eval_two_moons_steps.py`), MNIST (`run_mnist_resnet_pair.py`, `continue_mnist_resnet.py`, `evaluate_mnist_fid.py`), CIFAR-10 (`experiments/cifar/`), ImageNet (`imagenet_tbsm.py`, `configs/imagenet_sit_l_siglip256/`), numerical/device tests (`test_sigreg_imq.py`, `test_local_device.py`), and structured metrics (`experiments/results/`). |
@@ -137,7 +137,7 @@ python experiments/run_mnist_resnet_pair.py --steps 10000 --device mps
 python experiments/continue_mnist_resnet.py --target-steps 20000 --device mps
 python experiments/evaluate_mnist_fid.py --help   # supports --grayscale
 
-# Rebuild all 5 publication PDF figures & recompile the CVPR report
+# Rebuild all 5 figures & recompile the report PDF
 python report/make_figures.py
 cd report && pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```
