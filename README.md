@@ -13,11 +13,11 @@
   <a href="https://taka2223.github.io/TBSM/"><strong>Results Webpage</strong></a> (<a href="./docs/index.html">source</a>) &middot;
   <a href="./DATASETS_AND_BENCHMARKS.md"><strong>Datasets &amp; Benchmarks</strong></a> &middot;
   <a href="./experiments/COURSE_PROJECT.md"><strong>Reproduction Guide</strong></a> &middot;
-  <a href="#citation"><strong>Citation</strong></a>
+  <a href="#acknowledgments--citation"><strong>Citation</strong></a>
 </p>
 
 <p align="center">
-  <em>Built on top of the official <a href="https://arxiv.org/abs/2607.18198">TBSM (Three-Body Scattering for Generative Modeling)</a> codebase (Sun et al., 2026). See <a href="#acknowledgments-and-upstream-attribution">Upstream Attribution</a> and <a href="#citation">Citation</a>.</em>
+  <em>Built on the <a href="https://arxiv.org/abs/2607.18198">TBSM</a> codebase (Sun et al., 2026). See <a href="#acknowledgments--citation">Citation</a>.</em>
 </p>
 
 <p align="center">
@@ -146,17 +146,9 @@ Full step-by-step commands for every benchmark (including CIFAR-10 and ImageNet-
 
 ---
 
-## Acknowledgments and Upstream Attribution
+## Acknowledgments & Citation
 
-This project builds directly on the official **TBSM: Three-Body Scattering for Generative Modeling** codebase and pretrained assets released by Peng Sun, Zhenglin Cheng, Deyuan Liu, Jun Xie, Xinyi Shang, and Tao Lin ([arXiv:2607.18198](https://arxiv.org/abs/2607.18198), [Hugging Face `sp12138sp/TBSM`](https://huggingface.co/sp12138sp/TBSM)). Our implementation reuses TBSM's core training scaffold (`minimal/` and `imgnet/`), three-body scattering formulation, and evaluation utilities while adding analytic IMQ kernels, exact characteristic-function diagnostics, amortized vs. direct ablations, Apple MPS support, and new benchmark experiments across Two Moons, MNIST, CIFAR-10, and ImageNet-256.
-
-Additional upstream components adapted within this repository (SiT, PixelDiT, FD-Loss, JiT, EVA-02, UCGM, DINOv2, and OpenAI guided-diffusion) are itemized with file-level scope and licenses in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
-
----
-
-## Citation
-
-If you use the underlying TBSM framework, code, or pretrained assets in this repository, please cite the original **TBSM** paper:
+This course project builds on the official **TBSM: Three-Body Scattering for Generative Modeling** codebase and assets ([arXiv:2607.18198](https://arxiv.org/abs/2607.18198), [Hugging Face `sp12138sp/TBSM`](https://huggingface.co/sp12138sp/TBSM)). Please cite the original TBSM paper:
 
 ```bibtex
 @article{sun2026three,
@@ -167,7 +159,7 @@ If you use the underlying TBSM framework, code, or pretrained assets in this rep
 }
 ```
 
-If you reference our characteristic-function / analytic IMQ analysis, amortized field ablations, or experimental findings from this course project, please cite:
+And if you reference this course project:
 
 ```bibtex
 @misc{zhou2026cfimq,
@@ -180,8 +172,6 @@ If you reference our characteristic-function / analytic IMQ analysis, amortized 
 }
 ```
 
----
-
 ## License
 
-This is a mixed-license repository inheriting the licensing terms of upstream TBSM. Unless otherwise noted, original TBSM code and new project additions are licensed under the [Apache License 2.0](./LICENSE). Vendored or adapted third-party files remain subject to their upstream licenses — in particular, `imgnet/networks/backbones/pixeldit/` is governed by the [NVIDIA License (NSCLv1)](./LICENSES/PixelDiT-NSCLv1.txt), which permits use only for non-commercial research or evaluation. See [Third-Party Notices](./THIRD_PARTY_NOTICES.md) for complete attribution and license details. External model weights and datasets remain subject to their upstream terms.
+Inherits the upstream [Apache License 2.0](./LICENSE) (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for inherited third-party components).
