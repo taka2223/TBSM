@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One-Step Generation via Characteristic-Function Distribution Matching</title>
+  <meta name="description" content="COMP 690 Final Project by Zhixuan Zhou: Analytic IMQ kernels and amortized field supervision for one-step generative modeling across Two Moons, MNIST, CIFAR-10, and ImageNet-256.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top">CF / IMQ One-Step Generation</a>
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="#method">Method</a>
+        <a href="#two-moons">Two Moons</a>
+        <a href="#mnist">MNIST</a>
+        <a href="#cifar">CIFAR-10</a>
+        <a href="#imagenet">ImageNet-256</a>
+        <a href="#reproduce">Code &amp; Data</a>
+        <a href="assets/final-report.pdf">Report PDF</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-inner">
+          <div class="badge">COMP 690 Final Project &middot; December 2026</div>
+          <h1>One-Step Generation via Characteristic-Function Distribution Matching</h1>
+          <p class="subtitle">Analytic IMQ Kernels and Amortized Field Supervision</p>
+          <p class="author-line">Zhixuan Zhou <span>&middot; Solo Course Research Project</span></p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="assets/final-report.pdf">Final Report (CVPR PDF)</a>
+            <a class="btn" href="https://github.com/taka2223/TBSM">Source Code (GitHub)</a>
+            <a class="btn" href="https://github.com/taka2223/TBSM/blob/main/DATASETS_AND_BENCHMARKS.md">Datasets &amp; Benchmarks</a>
+            <a class="btn" href="#citation">BibTeX</a>
+          </div>
+        </div>
+
+        <div class="highlights">
+          <div class="stat-card">
+            <div class="label">Two Moons 2-Step</div>
+            <div class="value accent">3.8% vs 94.1%</div>
+            <div class="desc">Off-manifold ratio: CF tightens onto crescents while Energy expands outward.</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">MNIST (Step 20k)</div>
+            <div class="value accent" id="hero-mnist-20k">10.99 FID</div>
+            <div class="desc">Grayscale FID-10K for Amortized IMQ vs. 14.02 Energy &amp; 17.33 Direct IMQ.</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">ImageNet-256 (1-NFE)</div>
+            <div class="value">5.339 FID</div>
+            <div class="desc">FID-50K at 100k updates vs. 5.347 for TBSM / Energy (both &rho;=0.9).</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Field Complexity</div>
+            <div class="value">O(Bd)</div>
+            <div class="desc">Closed-form analytic IMQ pair force removes random frequency sampling.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Abstract / Overview -->
+    <section class="block">
+      <div class="container">
+        <h2>Project Summary</h2>
+        <p class="lead">
+          One-step generators <em>x = G<sub>&theta;</sub>(z)</em> map Gaussian noise to data samples in a single forward pass, avoiding slow iterative diffusion integration and unstable adversarial min&ndash;max training. We express characteristic-function (CF) distribution matching as a sample-level kernel transport field (real attraction minus independent model repulsion) and address its two primary sources of training variance: <strong>frequency-sampling variance</strong> via a closed-form inverse multiquadric (IMQ) surrogate in high dimensions, and <strong>reference-sampling variance</strong> via a conditional vector-field tracker trained on detached supervision targets.
+        </p>
+        <figure>
+          <img class="zoomable" src="assets/fig1_method.png" alt="Three-panel method diagram showing CF discrepancy, analytic IMQ approximation, and conditional field tracker amortization">
+          <figcaption><strong>Figure 1. Method overview.</strong> (a) Characteristic-function matching compares generated distribution <em>P<sub>&theta;</sub></em> and real distribution <em>Q</em> in one generator pass. (b) Exact scalar-frequency integration plus high-dimensional spherical asymptotics yields the closed-form IMQ pair interaction. (c) A field regressor <em>v<sub>&psi;</sub></em> amortizes single-pair reference variance across minibatches into detached generator targets. <em>Click any figure to enlarge.</em></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Method & Theory -->
+    <section class="block" id="method">
+      <div class="container">
+        <h2>Approach &amp; Theoretical Analysis</h2>
+        <p>
+          Expanding the weighted CF discrepancy <em>D(P, Q) = &frac12; &Eopf;<sub>&omega;~&nu;</sub> |&phi;<sub>P</sub>(&omega;) &minus; &phi;<sub>Q</sub>(&omega;)|<sup>2</sup></em> yields a kernel MMD with <em>k(x,y) = &Eopf;<sub>&nu;</sub>[cos(&omega;<sup>&top;</sup>(x&minus;y))]</em>. Its negative first-variation gradient defines the transport descent field <em>v<sub>P</sub>(x) = &Eopf;<sub>r~Q</sub>[&nabla;<sub>x</sub>k(x,r)] &minus; &Eopf;<sub>s~P</sub>[&nabla;<sub>x</sub>k(x,s)]</em>.
+        </p>
+        <div class="eq-box">
+          k<sub>IMQ</sub>(x, y) = (1 + &Vert;x &minus; y&Vert;<sup>2</sup> / (d&ell;<sup>2</sup>))<sup>&minus;1/2</sup>
+          &nbsp;&nbsp;&rArr;&nbsp;&nbsp;
+          b<sub>IMQ</sub>(x, y) = (y &minus; x) / (d&ell;<sup>2</sup>) &middot; (1 + &Vert;y &minus; x&Vert;<sup>2</sup> / (d&ell;<sup>2</sup>))<sup>&minus;3/2</sup>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <h3>Key Algorithmic &amp; Statistical Ingredients</h3>
+            <ul>
+              <li><strong>Unbiased self-interaction exclusion:</strong> Naive V-statistic CF losses underweight off-diagonal repulsion by <em>(n&minus;1)/n</em>. Drawing an independent same-class generated reference <em>s</em> (eval mode) and real reference <em>r</em> per query yields unbiased single-pair fields in <em>O(Bd)</em>.</li>
+              <li><strong>Exact integration vs. finite-<em>d</em> IMQ error:</strong> Spherical asymptotics become highly accurate in high-dimensional image features (<em>d = 25,088</em> on MNIST; <em>d = 196,608</em> on ImageNet), whereas at <em>d = 2</em> IMQ differs from the exact sliced Bessel kernel by <strong>27.64%</strong> in force coefficient at <em>s = 1</em>.</li>
+              <li><strong>Field amortization &amp; detached targets:</strong> A conditional tracker <em>v<sub>&psi;</sub>(q, c, t)</em> regresses detached single-pair forces <em>v&#770;</em>. Mixed targets <em>h<sub>tgt</sub> = sg[h + (1&minus;&rho;)v&#770; + &rho; v<sub>&psi;</sub>]</em> in a normalized frozen feature space backpropagate through the encoder into <em>G<sub>&theta;</sub></em>.</li>
+              <li><strong>RMS-matched scale calibration:</strong> A single scalar multiplier <em>&gamma;</em> calibrated once at initialization matches IMQ RMS to Energy RMS without per-kernel learning-rate tuning.</li>
+            </ul>
+          </div>
+          <figure style="margin: 0;">
+            <img class="zoomable" src="assets/imq-diagnostic.png" alt="Deterministic quadrature comparing exact sliced Gaussian kernel to IMQ approximation across d=2, 16, 128">
+            <figcaption><strong>Figure 2. Exact sliced kernel vs. IMQ surrogate.</strong> 20,001-angle deterministic spherical quadrature (verified to 3.3&times;10<sup>&minus;16</sup>). Force error at <em>s=1</em> falls from 27.64% (<em>d=2</em>) to 3.61% (<em>d=16</em>) and 0.44% (<em>d=128</em>).</figcaption>
+          </figure>
+        </div>
+
+        <h3>Contrastive Generation Perspective</h3>
+        <p>Extending Lin (2026), our CF/IMQ field sits inside a unified contrastive pattern <em>A<sub>Q</sub> &minus; A<sub>P</sub></em> across generative modeling families:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Data Term <em>A<sub>Q</sub></em></th>
+                <th>Model Term <em>A<sub>P</sub></em></th>
+                <th>Kernel / Model</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>EBM (Hinton, 2002)</td><td>&minus;&Eopf;<sub>Q</sub>&nabla;<sub>&phi;</sub>E<sub>&phi;</sub>(Y)</td><td>&minus;&Eopf;<sub>P</sub>&nabla;<sub>&phi;</sub>E<sub>&phi;</sub>(Y)</td><td>p<sub>&phi;</sub>(y) &prop; exp(&minus;E<sub>&phi;</sub>(y))</td></tr>
+              <tr><td>DMD (Yin et al., 2024)</td><td>s<sub>Q<sub>t</sub></sub>(x<sub>t</sub>)</td><td>s<sub>P<sub>t</sub></sub>(x<sub>t</sub>)</td><td>s<sub>&mu;<sub>t</sub></sub>(x<sub>t</sub>) = &nabla; log &mu;<sub>t</sub>(x<sub>t</sub>)</td></tr>
+              <tr><td>Drifting (Deng et al., 2026)</td><td>m<sub>k</sub>(Q; x)</td><td>m<sub>k</sub>(P; x)</td><td>k(r) = exp(&minus;r/&tau;)</td></tr>
+              <tr><td>TBSM (Sun et al., 2026)</td><td>(r &minus; x) / &Vert;r &minus; x&Vert;</td><td>(s &minus; x) / &Vert;s &minus; x&Vert;</td><td>k(r) = &minus;r (unit bearing)</td></tr>
+              <tr class="highlight-row"><td><strong>CF / IMQ (Ours)</strong></td><td><strong>&Eopf;<sub>Q</sub>&nabla;<sub>x</sub>k(x, Y)</strong></td><td><strong>&Eopf;<sub>P</sub>&nabla;<sub>x</sub>k(x, Y)</strong></td><td><strong>k<sub>IMQ</sub>(r) = (1 + r<sup>2</sup>/(d&ell;<sup>2</sup>))<sup>&minus;1/2</sup></strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two Moons -->
+    <section class="block" id="two-moons">
+      <div class="container">
+        <h2>Two Moons: Kernel Geometry &amp; Few-Step Stability</h2>
+        <p class="lead">
+          On 2D Two Moons (4,096 held-out samples, 128 SW2 directions), mixed-noise training (<em>&sigma; &isin; {4, 0.7}</em>) revealed a dramatic geometric separation between CF matching and Energy distance: adding a second Euler step (<em>4 &rarr; 0.7 &rarr; 0</em>) sharpens both CF variants onto the crescents (<strong>3.8%</strong> and <strong>5.1%</strong> off-arc) while Energy distance expands outward to <strong>94.1% off-arc</strong>.
+        </p>
+
+        <div class="tab-bar" role="tablist" aria-label="Two Moons visualizations">
+          <button class="tab-btn active" data-tab-group="moons" data-tab-target="moons-1v2">1-Step vs. 2-Step Scatter</button>
+          <button class="tab-btn" data-tab-group="moons" data-tab-target="moons-probe">Mechanism &amp; Force Probe</button>
+          <button class="tab-btn" data-tab-group="moons" data-tab-target="moons-branch">Freeze-and-Swap Branch Isolation</button>
+          <button class="tab-btn" data-tab-group="moons" data-tab-target="moons-latent">Single-Latent Trajectory</button>
+          <button class="tab-btn" data-tab-group="moons" data-tab-target="moons-scratch">Scratch 2D IMQ Pilot</button>
+        </div>
+
+        <div class="tab-panel active" data-tab-group="moons" id="moons-1v2">
+          <figure>
+            <img class="zoomable" src="assets/two-moons-1-vs-2-step.png" alt="Two Moons 1-step versus 2-step Euler scatter plots for Minibatch CF, Single-pair SIGReg, and Energy distance">
+            <figcaption><strong>1-step (4 &rarr; 0) vs. 2-step (4 &rarr; 0.7 &rarr; 0) Euler sampling from matched latents.</strong> Both CF models concentrate tightly on the crescent centerlines with a second call, while Energy expands well beyond the arcs (note wider axes on the Energy row).</figcaption>
+          </figure>
+        </div>
+        <div class="tab-panel" data-tab-group="moons" id="moons-probe">
+          <figure>
+            <img class="zoomable" src="assets/two-moons-force-probe.png" alt="Composite figure showing Two Moons 1 vs 2 step, collinear force cancellation diagram, and 32,768-triple matched force probe">
+            <figcaption><strong>Collinear cancellation mechanism and 32,768-triple force probe.</strong> When query <em>x</em> sits outside the crescent with nearer real <em>r</em> and farther fake <em>s</em>, unit forces in Energy cancel (<em>v=0</em>), whereas distance-decaying CF forces pull inward. At midpoint <em>&alpha;=0.5</em> along Energy's displacement, mean projection is <strong>+0.077 (Energy, outward)</strong> vs. <strong>&minus;0.131 (Exact 2D CF, inward)</strong>.</figcaption>
+          </figure>
+        </div>
+        <div class="tab-panel" data-tab-group="moons" id="moons-branch">
+          <figure>
+            <img class="zoomable" src="assets/energy-branch.png" alt="Locating the Energy outward expansion on the low-noise sigma=0.7 branch">
+            <figcaption><strong>Locating the expansion to Energy's &sigma;=0.7 branch.</strong> Feeding noisy real inputs directly at <em>&sigma;=0.7</em> produces clean crescents for CF (6.6% off-arc) but immediate outward expansion for Energy (87.8% off-arc, SW2 1.207).</figcaption>
+          </figure>
+        </div>
+        <div class="tab-panel" data-tab-group="moons" id="moons-latent">
+          <figure>
+            <img class="zoomable" src="assets/two-moons-outlier-training-fields.png" alt="Tracing latent #1180 through first and second denoiser calls under CF and Energy">
+            <figcaption><strong>Single-latent diagnostic (Latent #1180).</strong> Both models place the first call <em>x<sub>1</sub></em> near the arc (distance 0.022&ndash;0.030). On the second call at <em>&sigma;=0.7</em>, CF holds <em>x<sub>2</sub></em> at distance 0.023, while Energy's low-noise field pushes <em>x<sub>2</sub></em> out to distance 1.013.</figcaption>
+          </figure>
+        </div>
+        <div class="tab-panel" data-tab-group="moons" id="moons-scratch">
+          <figure>
+            <img class="zoomable" src="assets/two-moons-scratch.png" alt="Scratch MLP Two Moons comparison of Target, Energy, Direct IMQ, and Amortized IMQ">
+            <figcaption><strong>Scratch MLP pilot (30k steps, calibrated 2D IMQ).</strong> Although the tracker cut field MSE against a 256-ref estimate from 0.6251 to 0.0267, finite-<em>d</em> IMQ error at <em>d=2</em> left wider tails (45&ndash;46% off-arc, SW2 0.077/0.083 vs. 0.070 Energy), motivating exact 2D CF in low dimension.</figcaption>
+          </figure>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Regime / Objective</th>
+                <th>Schedule</th>
+                <th class="num">SW2 &darr;</th>
+                <th class="num">Off-Arc &gt; 0.15 &darr;</th>
+                <th class="num">Central Gap &darr;</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Real vs. Real Baseline</td><td>&mdash;</td><td class="num">0.0240</td><td class="num">0.2%</td><td class="num">0.02%</td></tr>
+              <tr><td>Pretrained EDM Teacher (32-step Heun)</td><td>63-NFE</td><td class="num">0.0210</td><td class="num">1.1%</td><td class="num">&mdash;</td></tr>
+              <tr><td>Warm-start Pure-Noise: Minibatch CF (30k / 50k)</td><td>1-step</td><td class="num best">0.0214 / 0.0219</td><td class="num best">8.5% / 8.3%</td><td class="num">3.9%</td></tr>
+              <tr><td>Warm-start Pure-Noise: Single-pair CF (30k / 50k)</td><td>1-step</td><td class="num">0.0254 / 0.0240</td><td class="num">12.4% / 12.1%</td><td class="num">5.5%</td></tr>
+              <tr><td>Warm-start Pure-Noise: Energy Distance (30k / 50k)</td><td>1-step</td><td class="num">0.0254 / 0.0271</td><td class="num">14.3% / 13.7%</td><td class="num">5.7%</td></tr>
+              <tr class="highlight-row"><td><strong>Mixed-Noise EMA: Minibatch CF</strong></td><td>1-step &rarr; <strong>2-step</strong></td><td class="num">0.0225 &rarr; <strong>0.1064</strong></td><td class="num">10.2% &rarr; <span class="best">3.8%</span></td><td class="num">4.5% &rarr; <strong>1.1%</strong></td></tr>
+              <tr class="highlight-row"><td><strong>Mixed-Noise EMA: Single-pair CF</strong></td><td>1-step &rarr; <strong>2-step</strong></td><td class="num">0.0285 &rarr; 0.1167</td><td class="num">15.8% &rarr; <span class="best">5.1%</span></td><td class="num">6.6% &rarr; 1.5%</td></tr>
+              <tr><td>Mixed-Noise EMA: Energy Distance</td><td>1-step &rarr; 2-step</td><td class="num">0.0356 &rarr; <span class="warn">1.2224</span></td><td class="num">16.9% &rarr; <span class="warn">94.1%</span></td><td class="num">5.8% &rarr; 0.6%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MNIST -->
+    <section class="block" id="mnist">
+      <div class="container">
+        <h2>MNIST: High-Dimensional Amortization &amp; IMQ Ablation</h2>
+        <p class="lead">
+          Using a shared 5.1M conditional U-Net and frozen ImageNet ResNet-18 pre-pooling features (<em>d = 25,088</em>) on Apple M2 MPS, we compare <strong>TBSM / Energy (&rho;=0.9)</strong>, <strong>Amortized IMQ (&rho;=0.9)</strong>, and <strong>Direct IMQ (&rho;=0)</strong> under identical initialization, latents, labels, and IMQ calibration (<em>&gamma;=76,428.5</em>).
+        </p>
+
+        <div class="tab-bar" role="tablist" aria-label="MNIST checkpoint views">
+          <button class="tab-btn active" data-tab-group="mnist" data-tab-target="mnist-20k">Step 20,000 Matched Grids</button>
+          <button class="tab-btn" data-tab-group="mnist" data-tab-target="mnist-10k">Step 10,001 Matched Grids</button>
+          <button class="tab-btn" data-tab-group="mnist" data-tab-target="mnist-curves">FID-10K Curves (5k &rarr; 20k)</button>
+        </div>
+
+        <div class="tab-panel active" data-tab-group="mnist" id="mnist-20k">
+          <div class="grid-3">
+            <figure style="margin:0;">
+              <img class="zoomable" src="assets/mnist-energy-20000.png" alt="MNIST step 20000 samples from TBSM Energy">
+              <figcaption><strong>TBSM / Energy (&rho;=0.9)</strong><br>Grayscale FID: <strong>14.02</strong> &middot; Raw RGB FID: 17.73</figcaption>
+            </figure>
+            <figure style="margin:0; border-color: var(--teal);">
+              <img class="zoomable" src="assets/mnist-amortized-20000.png" alt="MNIST step 20000 samples from Amortized IMQ">
+              <figcaption><strong>Amortized IMQ (&rho;=0.9)</strong><br>Grayscale FID: <strong class="best">10.99</strong> &middot; Raw RGB FID: <strong class="best">15.82</strong></figcaption>
+            </figure>
+            <figure style="margin:0;">
+              <img class="zoomable" src="assets/mnist-direct-20000.png" alt="MNIST step 20000 samples from Direct IMQ">
+              <figcaption><strong>Direct IMQ (&rho;=0, No Tracker)</strong><br>Grayscale FID: <strong>17.33</strong> &middot; Raw RGB FID: 35.10</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-tab-group="mnist" id="mnist-10k">
+          <div class="grid-3">
+            <figure style="margin:0;">
+              <img class="zoomable" src="assets/mnist-energy-10001.png" alt="MNIST step 10001 samples from TBSM Energy">
+              <figcaption><strong>TBSM / Energy (&rho;=0.9)</strong><br>Grayscale FID: <strong>15.30</strong> &middot; Raw RGB FID: 25.74</figcaption>
+            </figure>
+            <figure style="margin:0; border-color: var(--teal);">
+              <img class="zoomable" src="assets/mnist-amortized-10001.png" alt="MNIST step 10001 samples from Amortized IMQ">
+              <figcaption><strong>Amortized IMQ (&rho;=0.9)</strong><br>Grayscale FID: <strong class="best">12.60</strong> &middot; Raw RGB FID: <strong class="best">17.39</strong></figcaption>
+            </figure>
+            <figure style="margin:0;">
+              <img class="zoomable" src="assets/mnist-direct-10001.png" alt="MNIST step 10001 samples from Direct IMQ">
+              <figcaption><strong>Direct IMQ (&rho;=0, No Tracker)</strong><br>Grayscale FID: <strong>24.18</strong> &middot; Raw RGB FID: 47.58</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-tab-group="mnist" id="mnist-curves">
+          <figure>
+            <img class="zoomable" src="assets/mnist-fid-curves.png" alt="MNIST step 20000 matched grids and Grayscale plus Raw RGB FID-10K curves at 5k, 10k, and 20k updates">
+            <figcaption><strong>MNIST FID-10K progression across 5k, 10k, and 20k updates.</strong> Tracker amortization cuts FID roughly in half and dramatically reduces chroma tint drift; Amortized IMQ maintains a consistent lead over Energy-distance TBSM.</figcaption>
+          </figure>
+        </div>
+
+        <div class="table-wrap" style="margin-top: 22px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Tracker (&rho;)</th>
+                <th class="num">Step 5k Gray / RGB</th>
+                <th class="num">Step 10k Gray / RGB</th>
+                <th class="num">Step 20k Gray / RGB</th>
+                <th class="num">20k Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>TBSM / Energy</td>
+                <td>Yes (0.9)</td>
+                <td class="num">18.57 / 27.86</td>
+                <td class="num">15.30 / 25.74</td>
+                <td class="num">14.02 / 17.73</td>
+                <td class="num">3.95 h</td>
+              </tr>
+              <tr class="highlight-row">
+                <td><strong>Amortized IMQ</strong></td>
+                <td><strong>Yes (0.9)</strong></td>
+                <td class="num best">15.82 / 31.89</td>
+                <td class="num best">12.60 / 17.39</td>
+                <td class="num best">10.99 / 15.82</td>
+                <td class="num">3.86 h</td>
+              </tr>
+              <tr>
+                <td>Direct IMQ</td>
+                <td>No (0.0)</td>
+                <td class="num">56.37 / 82.43</td>
+                <td class="num">24.18 / 47.58</td>
+                <td class="num">17.33 / 35.10</td>
+                <td class="num">2.60 h</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>Key finding:</strong> Amortized IMQ outperforms TBSM / Energy in grayscale FID at <em>every</em> checkpoint (15.82 vs. 18.57 at 5k; 12.60 vs. 15.30 at 10k; 10.99 vs. 14.02 at 20k). Even at <strong>5,000 steps (0.98 h, FID 15.82)</strong>, Amortized IMQ already beats <strong>Direct IMQ at 20,000 steps (2.60 h, FID 17.33)</strong> in 62% less wall-clock time.
+        </div>
+      </div>
+    </section>
+
+    <!-- CIFAR-10 -->
+    <section class="block" id="cifar">
+      <div class="container">
+        <h2>CIFAR-10: Pixel-Space vs. Pretrained EDM Pilots</h2>
+        <p class="lead">
+          On CIFAR-10 (32&times;32 RGB), we ran both scratch pixel-space pilots (2.45M U-Net, 3k steps) and ImageNet-aligned pretrained 55.7M NVIDIA EDM SongUNet pilots with frozen ResNet-18 features on Apple M2 MPS.
+        </p>
+
+        <div class="tab-bar" role="tablist" aria-label="CIFAR-10 pilot views">
+          <button class="tab-btn active" data-tab-group="cifar" data-tab-target="cifar-edm">Pretrained 55.7M EDM Pilots</button>
+          <button class="tab-btn" data-tab-group="cifar" data-tab-target="cifar-scratch">Scratch Pixel-Space Pilots (3k)</button>
+        </div>
+
+        <div class="tab-panel active" data-tab-group="cifar" id="cifar-edm">
+          <figure>
+            <img class="zoomable" src="assets/cifar-edm-midrun.png" alt="CIFAR-10 pretrained 55.7M EDM samples at step 0, 250, and 1000">
+            <figcaption><strong>Pretrained EDM + ResNet-18 pilot progression (EMA, matched latents).</strong> Verified contiguous-NCHW MPS training (~0.53 s/step at batch 2, 1.80 GiB peak) and exact checkpoint resumption before pausing at 1k&ndash;1.8k steps due to fanless laptop compute constraints.</figcaption>
+          </figure>
+        </div>
+        <div class="tab-panel" data-tab-group="cifar" id="cifar-scratch">
+          <figure>
+            <img class="zoomable" src="assets/cifar-scratch-grids.png" alt="CIFAR-10 scratch identity pixel-space 3k step samples for Direct IMQ and Amortized IMQ">
+            <figcaption><strong>Scratch identity pixel-space pilots (3,000 steps, batch 16).</strong> Amortized IMQ yielded slightly lower projected Pixel SW2 (0.1105 vs. 0.1129; real train-vs-test 0.0157), but raw pixel matching lacked semantic structure&mdash;illustrating the gap between pixel space and semantic visual encoders.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ImageNet-256 -->
+    <section class="block" id="imagenet">
+      <div class="container">
+        <h2>ImageNet-256: Large-Scale Verification</h2>
+        <p class="lead">
+          In Stable Diffusion VAE latent space with pretrained SiT-L/2, frozen SigLIP2-B/16-256 features (<em>d = 196,608</em>), and tracker amortization (<em>&rho; = 0.9</em> in both arms), Analytic IMQ matches Energy-distance TBSM at 100,000 updates with zero frequency-sampling overhead.
+        </p>
+
+        <div class="grid-2">
+          <figure style="margin:0;">
+            <img class="zoomable" src="assets/preliminary-step0.png" alt="ImageNet-256 1-step EMA grid at step 0">
+            <figcaption><strong>Step 0 (Pretrained SiT-L/2, 1-NFE).</strong> Raw single-pass prediction before distribution-matching fine-tuning.</figcaption>
+          </figure>
+          <figure style="margin:0; border-color: var(--teal);">
+            <img class="zoomable" src="assets/preliminary-step90k.png" alt="ImageNet-256 1-step EMA grid at step 90,000 showing lizards, cats, cranes, and semi-trucks">
+            <figcaption><strong>Step 90,000 (Analytic IMQ Pilot, 1-NFE EMA).</strong> Coherent, class-consistent lizards, tabby cats, cranes, and semi-trucks in a single generator evaluation.</figcaption>
+          </figure>
+        </div>
+
+        <div class="table-wrap" style="margin-top: 22px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Paired Evaluation (100k Updates, Both &rho;=0.9)</th>
+                <th class="num">NFE</th>
+                <th class="num">FID-50K &darr;</th>
+                <th class="num">Field Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>TBSM / Energy</td><td class="num">1</td><td class="num">5.347</td><td class="num">O(Bd)</td></tr>
+              <tr class="highlight-row"><td><strong>Analytic IMQ (&ell;=1.0, &gamma;=43,052.1)</strong></td><td class="num"><strong>1</strong></td><td class="num best">5.339</td><td class="num"><strong>O(Bd)</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size: 13.8px; color: var(--ink-muted);">
+          <strong>Provenance note:</strong> The checked-in FID-50K record labels the backbone <code>DiT-L/2</code> while the paired YAML configurations specify pretrained <code>SiT-L/2</code>. Training GPU hours and matched 100k grids are not archived locally; the grids above are from the companion 90k ImageNet pilot (FID-10K 7.606 at 100k).
+        </p>
+      </div>
+    </section>
+
+    <!-- Reproduction, Artifacts & Citation -->
+    <section class="block" id="reproduce">
+      <div class="container">
+        <h2>Source Code, Benchmarks &amp; Reproduction</h2>
+        <div class="grid-2">
+          <div class="card" style="margin:0;">
+            <h3 style="margin-top:0;">Repository Artifacts</h3>
+            <ul>
+              <li><a href="assets/final-report.pdf"><strong>Final Report (CVPR 2026 PDF)</strong></a> &mdash; 8-page main paper + verified references (source in <code>report/</code>).</li>
+              <li><a href="https://github.com/taka2223/TBSM/blob/main/DATASETS_AND_BENCHMARKS.md"><strong>Datasets &amp; Benchmarks Guide</strong></a> &mdash; preprocessing, SHA-256 checksums, and evaluation protocols.</li>
+              <li><a href="https://github.com/taka2223/TBSM/blob/main/experiments/COURSE_PROJECT.md"><strong>Experiment Reproduction Guide</strong></a> &mdash; exact CLI commands for Two Moons, MNIST, CIFAR-10, and ImageNet.</li>
+              <li><code>imgnet/methods/sigreg.py</code> &amp; <code>minimal/methods/tbsm.py</code> &mdash; core <code>IMQGaussianField</code> and amortized tracker modules.</li>
+            </ul>
+          </div>
+          <div class="card" style="margin:0;">
+            <div class="copy-bar">
+              <h3 style="margin:0;">Quick Verification</h3>
+              <button class="copy-btn" data-copy-target="cmd-block">Copy</button>
+            </div>
+            <pre class="code-block" id="cmd-block">uv venv --python 3.11 --prompt tbsm .venv/tbsm
+uv pip install --python .venv/tbsm/bin/python -r requirements-macos.lock.txt
+source .venv/tbsm/bin/activate
+
+# Numerical checks &amp; CPU/MPS unit tests (17 tests)
+python experiments/two_moons_tbsm.py --check
+python experiments/test_sigreg_imq.py
+python experiments/test_local_device.py --device mps</pre>
+          </div>
+        </div>
+
+        <div class="card" id="citation" style="margin-top: 22px;">
+          <div class="copy-bar">
+            <h3 style="margin:0;">BibTeX</h3>
+            <button class="copy-btn" data-copy-target="bib-block">Copy BibTeX</button>
+          </div>
+          <pre class="code-block" id="bib-block">@misc{zhou2026cfimq,
+  author       = {Zhixuan Zhou},
+  title        = {One-Step Generation via Characteristic-Function Distribution Matching:
+                  Analytic {IMQ} Kernels and Amortized Field Supervision},
+  howpublished = {COMP 690 Final Project Report},
+  year         = {2026},
+  url          = {https://github.com/taka2223/TBSM}
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>COMP 690 Final Project &middot; Zhixuan Zhou &middot; Built on TBSM (Apache-2.0 / mixed licenses)</div>
+      <div>
+        <a href="assets/final-report.pdf">Report PDF</a> &middot;
+        <a href="https://github.com/taka2223/TBSM">GitHub Repo</a> &middot;
+        <a href="#top">Back to top</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox-backdrop" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure view">
+    <img id="lightbox-img" src="" alt="Enlarged figure">
+  </div>
+
+  <script>
+    // Interactive tab switchers
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const group = btn.dataset.tabGroup;
+        const target = btn.dataset.tabTarget;
+        document.querySelectorAll(`.tab-btn[data-tab-group="${group}"]`).forEach(b => b.classList.remove('active'));
+        document.querySelectorAll(`.tab-panel[data-tab-group="${group}"]`).forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(target).classList.add('active');
+      });
+    });
+
+    // Copy buttons
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = document.getElementById(btn.dataset.copyTarget).textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => btn.textContent = orig, 1400);
+        } catch (e) {}
+      });
+    });
+
+    // Click-to-zoom lightbox
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    document.querySelectorAll('img.zoomable').forEach(img => {
+      img.addEventListener('click', () => {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lb.classList.add('open');
+      });
+    });
+    lb.addEventListener('click', () => lb.classList.remove('open'));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+</body>
+</html>

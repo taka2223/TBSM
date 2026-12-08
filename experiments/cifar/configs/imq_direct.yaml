@@ -1,0 +1,6 @@
+seed: 0
+rho: 0.0
+batch_size: 64
+channels: [32, 64, 208]
+generator_lr: 0.0002
+tracker_lr: 0.001

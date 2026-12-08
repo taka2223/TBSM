@@ -1,0 +1,38 @@
+# Run from the repository root. Two real MNIST batches, no checkpoints.
+experiment:
+  save_dir: outputs/local_smoke/mnist
+runtime:
+  seed: 42
+  device: mps
+  threads: 2
+data:
+  name: mnist
+  data_dir: .runtime/data
+  download: true
+  resolution: 32
+  num_classes: 10
+  num_workers: 0
+network:
+  name: unet
+  params:
+    in_ch: 3
+    out_ch: 3
+method:
+  name: tbsm
+  params:
+    matchers:
+      - representor:
+          arch: identity
+        params:
+          intra_weight: 1.0
+          track_weight: 0.0
+    trainer:
+      gen_lr: 1.0e-5
+      tracker_lr: 1.0e-3
+      t_sampling: [1.0]
+training:
+  batch_size: 2
+  total_steps: 2
+  log_every: 1
+  vis_every: 0
+  save_every: 0

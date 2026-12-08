@@ -9,6 +9,12 @@ import torch
 from torch import nn
 
 
+def imq_pair_force(offset, inverse_bandwidth_squared):
+    """Gradient with respect to the query, for reference minus query offsets."""
+    q = offset.square().sum(dim=-1, keepdim=True) * inverse_bandwidth_squared
+    return offset * ((1.0 + q).pow(-1.5) * inverse_bandwidth_squared)
+
+
 def projected_force(projectile, real, generated, directions, bandwidth, lambda_weight=1.0):
     """Sum of vector forces for explicit unit directions; caller divides by M."""
     dr = (real - projectile) @ directions.T
@@ -35,12 +41,15 @@ class SlicedGaussianField(nn.Module):
         # Explicit FP32 projection/kernel/accumulation; no BF16 exp or reductions.
         with torch.autocast(projectile.device.type, enabled=False):
             h, r, s = [x.detach().float().flatten(1) for x in (projectile, real, generated)]
-            rng = torch.Generator(device=h.device).manual_seed(self.seed + int(self.draw_index))
+            # MPS has no device-local torch.Generator. Keep the explicit stream
+            # on CPU there; preserve the existing CUDA/CPU stream everywhere else.
+            rng_device = torch.device("cpu") if h.device.type == "mps" else h.device
+            rng = torch.Generator(device=rng_device).manual_seed(self.seed + int(self.draw_index))
             self.draw_index.add_(1)
             total = torch.zeros_like(h)
             for start in range(0, self.directions, self.chunk_size):
                 count = min(self.chunk_size, self.directions - start)
-                a = torch.randn(count, h.shape[1], generator=rng, device=h.device)
+                a = torch.randn(count, h.shape[1], generator=rng, device=rng_device).to(h.device)
                 a = a / a.norm(dim=1, keepdim=True).clamp_min(1e-12)
                 total.add_(projected_force(h, r, s, a, self.bandwidth, lambda_weight))
             return (total * (self.scale / self.directions)).view_as(projectile)
@@ -80,9 +89,6 @@ class IMQGaussianField(nn.Module):
                 raise ValueError("Direction-averaged IMQ requires at least two features")
             inv_d_l2 = 1.0 / (h.shape[1] * self.bandwidth ** 2)
 
-            def force(reference):
-                offset = reference - h
-                q = offset.square().sum(dim=1, keepdim=True) * inv_d_l2
-                return offset * ((1.0 + q).pow(-1.5) * inv_d_l2)
-
-            return ((force(r) - lambda_weight * force(s)) * self.scale).view_as(projectile)
+            attraction = imq_pair_force(r - h, inv_d_l2)
+            repulsion = imq_pair_force(s - h, inv_d_l2)
+            return ((attraction - lambda_weight * repulsion) * self.scale).view_as(projectile)

@@ -60,3 +60,17 @@ data/pretrained/
 
 # Local runtime caches
 .runtime/
+
+# LaTeX intermediate build files (keep compiled report PDF)
+*.aux
+*.bbl
+*.blg
+*.brf
+*.fdb_latexmk
+*.fls
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.xdv

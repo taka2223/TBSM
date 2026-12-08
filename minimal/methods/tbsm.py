@@ -7,6 +7,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .tracker import Tracker
+from imgnet.methods.sigreg import IMQGaussianField
 
 
 SCATTERING_EPS = 1e-6
@@ -34,6 +35,7 @@ class DistributionMatcher(nn.Module):
         track_weight=0.0,
         tracker=None,
         statistics_decay=0.999,
+        field=None,
     ):
         super().__init__()
         representation_map = representor
@@ -41,6 +43,13 @@ class DistributionMatcher(nn.Module):
         self.lam = float(intra_weight)  # lambda: intra-source weight
         self.rho = float(track_weight)  # rho: tracked-supervision weight
         self.statistics_decay = float(statistics_decay)
+        field_config = dict(field or {})
+        field_type = field_config.pop("type", "energy")
+        if field_type not in {"energy", "sigreg_imq"}:
+            raise ValueError(f"Unknown field type: {field_type}")
+        if field_type == "energy" and field_config:
+            raise ValueError(f"Unsupported energy-field options: {field_config}")
+        self.imq = IMQGaussianField(**field_config) if field_type == "sigreg_imq" else None
         tracker_config = {} if tracker is None else dict(tracker)
         self.tracker = (
             Tracker(
@@ -130,30 +139,36 @@ class DistributionMatcher(nn.Module):
         generated_source_features = reference
 
         detached_projectile = projectile_features.detach()
-        inter_source_offset = (
-            real_source_features - detached_projectile
-        ).flatten(1)
-        intra_source_offset = (
-            generated_source_features - detached_projectile
-        ).flatten(1)
-        radius_scale = math.sqrt(
-            projectile_features.shape[1] * projectile_features.shape[2]
-        )
-        inter_source_bearing = inter_source_offset / (
-            torch.linalg.vector_norm(
-                inter_source_offset, dim=-1, keepdim=True
+        if self.imq is not None:
+            lambda_weighted_scattering = self.imq(
+                detached_projectile, real_source_features, generated_source_features,
+                lambda_weight=self.lam,
             )
-            + SCATTERING_EPS
-        ) * radius_scale
-        intra_source_bearing = intra_source_offset / (
-            torch.linalg.vector_norm(
-                intra_source_offset, dim=-1, keepdim=True
+        else:
+            inter_source_offset = (
+                real_source_features - detached_projectile
+            ).flatten(1)
+            intra_source_offset = (
+                generated_source_features - detached_projectile
+            ).flatten(1)
+            radius_scale = math.sqrt(
+                projectile_features.shape[1] * projectile_features.shape[2]
             )
-            + SCATTERING_EPS
-        ) * radius_scale
-        lambda_weighted_scattering = (
-            inter_source_bearing - self.lam * intra_source_bearing
-        ).view_as(projectile_features)
+            inter_source_bearing = inter_source_offset / (
+                torch.linalg.vector_norm(
+                    inter_source_offset, dim=-1, keepdim=True
+                )
+                + SCATTERING_EPS
+            ) * radius_scale
+            intra_source_bearing = intra_source_offset / (
+                torch.linalg.vector_norm(
+                    intra_source_offset, dim=-1, keepdim=True
+                )
+                + SCATTERING_EPS
+            ) * radius_scale
+            lambda_weighted_scattering = (
+                inter_source_bearing - self.lam * intra_source_bearing
+            ).view_as(projectile_features)
         mixed_scattering = (
             lambda_weighted_scattering
             if tracked_vector is None

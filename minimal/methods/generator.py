@@ -82,8 +82,11 @@ class Block(nn.Module):
 class Generator(nn.Module):
     """U-Net generator; TBSM ``t=1`` is noise and the U-Net embeds ``1-t``."""
 
-    def __init__(self, in_ch=3, out_ch=3, cond_emb_dim=256, num_classes=1000):
+    def __init__(self, in_ch=3, out_ch=3, cond_emb_dim=256, num_classes=1000,
+                 channels=(64, 128, 256), tanh_output=False):
         super().__init__()
+        low, mid, high = channels
+        self.tanh_output = tanh_output
         self.time_mlp = nn.Sequential(
             SinusoidalPositionEmbeddings(cond_emb_dim),
             nn.Linear(cond_emb_dim, cond_emb_dim),
@@ -91,23 +94,23 @@ class Generator(nn.Module):
         )
         self.class_emb = nn.Embedding(num_classes, cond_emb_dim)
 
-        self.b1 = Block(in_ch, 64, cond_emb_dim)
-        self.down1 = nn.Conv2d(64, 64, 3, stride=2, padding=1)
-        self.b2 = Block(64, 128, cond_emb_dim)
-        self.down2 = nn.Conv2d(128, 128, 3, stride=2, padding=1)
-        self.b3 = Block(128, 256, cond_emb_dim)
-        self.down3 = nn.Conv2d(256, 256, 3, stride=2, padding=1)
+        self.b1 = Block(in_ch, low, cond_emb_dim)
+        self.down1 = nn.Conv2d(low, low, 3, stride=2, padding=1)
+        self.b2 = Block(low, mid, cond_emb_dim)
+        self.down2 = nn.Conv2d(mid, mid, 3, stride=2, padding=1)
+        self.b3 = Block(mid, high, cond_emb_dim)
+        self.down3 = nn.Conv2d(high, high, 3, stride=2, padding=1)
 
-        self.mid = Block(256, 256, cond_emb_dim)
-        self.mid_attn = SelfAttention(256)
+        self.mid = Block(high, high, cond_emb_dim)
+        self.mid_attn = SelfAttention(high)
 
         self.up1 = nn.Upsample(scale_factor=2, mode="nearest")
-        self.b4 = Block(512, 128, cond_emb_dim)
+        self.b4 = Block(2 * high, mid, cond_emb_dim)
         self.up2 = nn.Upsample(scale_factor=2, mode="nearest")
-        self.b5 = Block(256, 64, cond_emb_dim)
+        self.b5 = Block(2 * mid, low, cond_emb_dim)
         self.up3 = nn.Upsample(scale_factor=2, mode="nearest")
-        self.b6 = Block(128, 64, cond_emb_dim)
-        self.final_conv = nn.Conv2d(64, out_ch, 1)
+        self.b6 = Block(2 * low, low, cond_emb_dim)
+        self.final_conv = nn.Conv2d(low, out_ch, 1)
 
     def forward(self, x, y, t=None):
         model_input = x
@@ -135,7 +138,8 @@ class Generator(nn.Module):
         hidden = self.b6(
             torch.cat([self.up3(hidden), first_skip], dim=1), conditioning
         )
-        return self.final_conv(hidden)
+        output = self.final_conv(hidden)
+        return output.tanh() if getattr(self, "tanh_output", False) else output
 
     @staticmethod
     def to_image(x):

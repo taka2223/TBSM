@@ -16,12 +16,13 @@ def main():
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--references", type=int, default=1)
     parser.add_argument("--steps", type=int, default=30000)
+    parser.add_argument("--device", default="cuda", help="Use mps --jobs 1 on Apple Silicon")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     script = Path(__file__).with_name("two_moons_tbsm.py")
     env = dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     common = dict(steps=args.steps, batch=1024, references=args.references, bandwidth=0.15,
-                  lr_decay="cosine", eval_every=3000, device="cuda", final_n=4096,
+                  lr_decay="cosine", eval_every=3000, device=args.device, final_n=4096,
                   eval_n=1024, width=64, directions=32, gen_lr=2e-4, tracker_lr=1e-3)
 
     def run(job):

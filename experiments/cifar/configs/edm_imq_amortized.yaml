@@ -1,0 +1,20 @@
+seed: 0
+recipe: imagenet_sit_l_siglip256
+rho: 0.9
+batch_size: 64
+channels: [32, 64, 208]
+generator_lr: 0.00001
+generator_betas: [0.9, 0.999]
+generator_weight_decay: 0.01
+tracker_lr: 0.001
+tracker_betas: [0.9, 0.999]
+require_pretrained: true
+ema_decay: 0.999
+feature_ema_decay: 0.999
+feature_norm: [mu, std, rms]
+lambda_weight: 1.0
+t_sampling: [1.0, 0.5]
+edm_noisy_real_sigma: 1.0
+field:
+  type: sigreg_imq
+  bandwidth: 1.0

@@ -6,8 +6,8 @@ import torch.distributed as dist
 import torch.nn as nn
 import torch.nn.functional as F
 
-from methods.tracker import ScatteringTracker
-from methods.sigreg import IMQGaussianField, SlicedGaussianField
+from .tracker import ScatteringTracker
+from .sigreg import IMQGaussianField, SlicedGaussianField
 
 
 def _distributed_mean(x):

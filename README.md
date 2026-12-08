@@ -1,3 +1,13 @@
+> **COMP 690 Course Project — One-Step Generation via Characteristic-Function Distribution Matching** (Zhixuan Zhou)
+>
+> This fork extends TBSM with **Analytic IMQ kernels**, **amortized field supervision**, Apple Silicon (MPS) support, and controlled studies across Two Moons, MNIST, CIFAR-10, and ImageNet-256:
+> - **Final Report (CVPR 2026 LaTeX & PDF):** [`report/main.pdf`](./report/main.pdf) · source in [`report/`](./report/)
+> - **Results Webpage (GitHub Pages):** [`docs/index.html`](./docs/index.html)
+> - **Datasets & Benchmarks Guide:** [`DATASETS_AND_BENCHMARKS.md`](./DATASETS_AND_BENCHMARKS.md)
+> - **Full Reproduction Commands:** [`experiments/COURSE_PROJECT.md`](./experiments/COURSE_PROJECT.md) · ImageNet protocol in [`experiments/configs/imagenet_sit_l_siglip256/README.md`](./experiments/configs/imagenet_sit_l_siglip256/README.md)
+>
+> ---
+>
 <h1 align="center">
   TBSM: Three-Body Scattering for Generative Modeling<br>
   <sub><sub>Three-Body Interaction. One-Step Generation!</sub></sub>

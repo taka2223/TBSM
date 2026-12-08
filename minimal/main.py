@@ -1,8 +1,9 @@
-"""Config-driven minimal MNIST entry point for TBSM."""
+"""Config-driven minimal MNIST/CIFAR-10 entry point for TBSM."""
 
 import argparse
 import random
 from pathlib import Path
+import sys
 
 import torch
 import yaml
@@ -10,26 +11,35 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 from torchvision.utils import save_image
 
-from methods.generator import Generator
-from methods.representor import build_representation
-from methods.tbsm import RepresentationScattering, TBSM
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tbsm_runtime import select_device
+from minimal.methods.generator import Generator
+from minimal.methods.representor import build_representation
+from minimal.methods.tbsm import RepresentationScattering, TBSM
 
 
-def build_loader(config):
+def build_loader(config, device=None, *, generator=None):
     data_config = config["data"]
     training_config = config["training"]
-    image_transform = transforms.Compose([
+    dataset_name = data_config.get("name", "mnist").lower()
+    dataset_types = {"mnist": datasets.MNIST, "cifar10": datasets.CIFAR10}
+    if dataset_name not in dataset_types:
+        raise ValueError(f"Unsupported dataset: {dataset_name}")
+    image_transforms = [
         transforms.Resize(
             (data_config["resolution"], data_config["resolution"])
         ),
-        transforms.Grayscale(num_output_channels=3),
+    ]
+    if dataset_name == "mnist":
+        image_transforms.append(transforms.Grayscale(num_output_channels=3))
+    image_transform = transforms.Compose(image_transforms + [
         transforms.ToTensor(),
         transforms.Normalize([0.5] * 3, [0.5] * 3),
     ])
-    training_dataset = datasets.MNIST(
+    training_dataset = dataset_types[dataset_name](
         data_config["data_dir"],
         train=True,
-        download=True,
+        download=data_config.get("download", True),
         transform=image_transform,
     )
     return DataLoader(
@@ -37,8 +47,9 @@ def build_loader(config):
         batch_size=training_config["batch_size"],
         shuffle=True,
         num_workers=data_config["num_workers"],
-        pin_memory=torch.cuda.is_available(),
+        pin_memory=(device.type == "cuda" if device is not None else torch.cuda.is_available()),
         drop_last=True,
+        generator=generator,
     )
 
 
@@ -72,17 +83,22 @@ def build_model(config, device):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/resnet.yaml")
+    parser.add_argument("--device", help="auto, cpu, mps, cuda, or cuda:N; overrides runtime.device")
     args = parser.parse_args()
     with open(args.config, encoding="utf-8") as file:
         config = yaml.safe_load(file)
 
     random.seed(config["runtime"]["seed"])
     torch.manual_seed(config["runtime"]["seed"])
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    torch.set_num_threads(config["runtime"].get("threads", torch.get_num_threads()))
+    device = select_device(args.device or config["runtime"].get("device", "auto"))
+    print(f"device={device} torch={torch.__version__}", flush=True)
     output_dir = Path(config["experiment"]["save_dir"])
     output_dir.mkdir(parents=True, exist_ok=True)
     tbsm = build_model(config, device)
-    training_loader = build_loader(config)
+    training_loader = build_loader(config, device)
+    if len(training_loader) == 0:
+        raise ValueError("Dataset must contain at least one full training batch")
     data_iterator = iter(training_loader)
 
     resolution = config["data"]["resolution"]
@@ -96,6 +112,8 @@ def main():
             data_iterator = iter(training_loader)
             real_images, class_labels = next(data_iterator)
         metrics = tbsm.step(real_images.to(device), class_labels.to(device))
+        if not all(torch.isfinite(value).all().item() for value in metrics.values()):
+            raise FloatingPointError(f"Non-finite training metrics at step {step}")
 
         if step % training_config["log_every"] == 0:
             formatted_metrics = " ".join(

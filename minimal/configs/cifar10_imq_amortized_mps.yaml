@@ -1,0 +1,47 @@
+# Starting point only: two steps; requires CIFAR-10 already in .runtime/data.
+experiment:
+  save_dir: outputs/cifar10_imq_amortized
+runtime:
+  seed: 42
+  device: mps
+  threads: 2
+data:
+  name: cifar10
+  data_dir: .runtime/data
+  download: false
+  resolution: 32
+  num_classes: 10
+  num_workers: 0
+network:
+  name: unet
+  params:
+    in_ch: 3
+    out_ch: 3
+method:
+  name: tbsm
+  params:
+    matchers:
+      - representor:
+          arch: identity
+        params:
+          intra_weight: 1.0
+          track_weight: 0.9
+          tracker:
+            hidden_dim: 32
+            time_dim: 16
+            depth: 1
+            num_heads: 2
+          field:
+            type: sigreg_imq
+            bandwidth: 1.0
+            scale: 1.0
+    trainer:
+      gen_lr: 1.0e-5
+      tracker_lr: 1.0e-3
+      t_sampling: [1.0]
+training:
+  batch_size: 2
+  total_steps: 2
+  log_every: 1
+  vis_every: 0
+  save_every: 0
