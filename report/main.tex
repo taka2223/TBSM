@@ -79,7 +79,7 @@ Translating a population CF objective into a practical optimizer step, however, 
 
 To overcome these bottlenecks, we reformulate CF distribution matching as an unbiased sample-level kernel transport field that decouples frequency variance from reference variance (Fig.~\ref{fig:method}). Building on kernel gradient flows~\cite{mmdflow}, LeJEPA/SIGReg~\cite{lejepa}, KerJEPA~\cite{kerjepa}, and TBSM~\cite{tbsm}, our approach combines two complementary mechanisms. First, we integrate scalar frequencies analytically and apply high-dimensional spherical asymptotics to obtain a closed-form inverse multiquadric (IMQ) pair force; unlike Energy distance's unit bearings, IMQ forces decay with distance ($r^{-2}$ tail) and eliminate frequency sampling at linear $O(Bd)$ cost. Second, because single-pair forces still exhibit high reference variance in high-dimensional representation spaces, we train a conditional vector-field tracker $v_\psi$ on detached single-pair labels and mix live and tracked fields into detached feature targets for direct generator regression.
 
-We validate each component progressively across deterministic quadrature diagnostics, Two Moons, controlled MNIST ablations, and ImageNet-256. Our main contributions are:
+We validate each component progressively across Two Moons, controlled MNIST ablations, and ImageNet-256. Our main contributions are:
 \begin{itemize}
   \item \textbf{Unified estimation framework (Sec.~\ref{sec:approach}):} We connect CF discrepancies, unbiased U-statistics, conditional parameter pullbacks (Theorem~\ref{thm:pullback}), finite-$d$ IMQ force accuracy, and tracking bias--variance trade-offs in a self-contained training formulation.
   \item \textbf{Geometric mechanism of multi-step stability (Sec.~\ref{sec:exp_moons}):} We uncover and analytically explain why Energy distance expands catastrophically under two-step refinement on Two Moons while distance-decaying CF forces sharpen onto the data manifold, confirmed by freeze-and-swap tests and a matched force probe.
@@ -196,7 +196,7 @@ which grows linearly near $r=0$ and decays as $\sqrt{2/\pi}\,\ell/r^2$ in the ta
   \centering
   \includegraphics[width=0.96\columnwidth]{figures/fig2_imq_diagnostic.pdf}
   \vspace{-8pt}
-  \caption{\textbf{Exact sliced kernel vs.\ IMQ surrogate} (20,001-angle quadrature, verified against 40,001 angles to $3.3\times 10^{-16}$ and $d=2$ Bessel to $4.4\times 10^{-16}$). At $s=1$, relative force error $100|c_{\mathrm{IMQ}}/c_d - 1|$ drops from $27.64\%$ ($d=2$) to $3.61\%$ ($d=16$) and $0.44\%$ ($d=128$).}
+  \caption{\textbf{Exact sliced kernel vs.\ IMQ surrogate.} Numerical quadrature of~\eqref{eq:exact_k} shows that at $s=1$, relative force-coefficient error $100|c_{\mathrm{IMQ}}/c_d - 1|$ drops from $27.64\%$ ($d=2$) to $3.61\%$ ($d=16$) and $0.44\%$ ($d=128$).}
   \label{fig:imq_diag}
   \vspace{-8pt}
 \end{figure}
@@ -256,7 +256,7 @@ For image domains, a frozen eval-mode encoder $f$ (ResNet-18~\cite{resnet} on MN
 \section{Experiments and Results}
 \label{sec:experiments}
 
-We design our experiments to validate three core claims: (i) how kernel geometry governs 1- vs.\ 2-step stability on Two Moons (Sec.~\ref{sec:exp_moons}); (ii) the individual contributions of field amortization and IMQ geometry in high-dimensional MNIST generation (Sec.~\ref{sec:exp_mnist}); and (iii) large-scale parity between Analytic IMQ and Energy-distance TBSM on ImageNet-256 (Sec.~\ref{sec:exp_imagenet}). All analytic kernel, U-statistic, and pullback identities in Sec.~\ref{sec:approach} were verified numerically to double-precision accuracy prior to training. Local Two Moons and MNIST runs were executed on an Apple MacBook Air M2 (16\,GB, PyTorch 2.8.0 MPS/CPU); ImageNet-256 results come from paired single-A100 runs.
+We design our experiments to validate three core claims: (i) how kernel geometry governs 1- vs.\ 2-step stability on Two Moons (Sec.~\ref{sec:exp_moons}); (ii) the individual contributions of field amortization and IMQ geometry in high-dimensional MNIST generation (Sec.~\ref{sec:exp_mnist}); and (iii) large-scale parity between Analytic IMQ and Energy-distance TBSM on ImageNet-256 (Sec.~\ref{sec:exp_imagenet}). Local Two Moons and MNIST runs were executed on an Apple MacBook Air M2 (16\,GB, PyTorch 2.8.0 MPS/CPU); ImageNet-256 results come from paired single-A100 runs.
 
 \begin{figure*}[t]
   \centering
