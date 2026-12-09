@@ -24,7 +24,7 @@
   <img src="./docs/assets/fig1_method.png" width="100%" alt="Overview of characteristic-function distribution matching, closed-form IMQ kernel approximation, and conditional field amortization.">
 </p>
 
-<p align="center"><sub><strong>Overview.</strong> (a) Characteristic-function (CF) distribution matching compares generated and real distributions in one generator pass. (b) Exact scalar-frequency integration plus high-dimensional spherical asymptotics yields a closed-form inverse multiquadric (IMQ) pair force in <em>O(Bd)</em>. (c) A conditional field tracker <em>v<sub>&psi;</sub></em> amortizes single-pair reference variance across minibatches into detached generator targets.</sub></p>
+<p align="center"><sub><strong>Overview.</strong> <strong>Stage 1:</strong> Trainable generator <em>G<sub>&theta;</sub></em> produces live query features <em>h</em> while real data and an independent eval-mode pass supply detached references <em>(r, s)</em> via frozen encoder <em>f</em> and normalization <em>N</em>. <strong>Stage 2:</strong> Exact radial integration and spherical asymptotics yield the closed-form, distance-decaying IMQ pair force in <em>O(Bd)</em>. <strong>Stage 3:</strong> Conditional tracker <em>v<sub>&psi;</sub></em> amortizes reference variance into detached targets <em>h<sub>tgt</sub></em>, while inference runs <em>G<sub>&theta;</sub></em> alone in 1-NFE.</sub></p>
 
 ---
 

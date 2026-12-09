@@ -7,6 +7,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
+from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch
 import numpy as np
 from PIL import Image
 
@@ -57,40 +58,320 @@ def trim_uniform_border(arr, pad=8):
     return arr[y0:y1, x0:x1]
 
 
+def _rbox(ax, x, y, w, h, fc="white", ec="#b8cde0", lw=0.9, pad=0.35, ls="-", zorder=2):
+    """Draw a clean rounded box with exact outer bounds [x, x+w] x [y, y+h]."""
+    patch = FancyBboxPatch(
+        (x + pad, y + pad),
+        max(w - 2 * pad, 0.1),
+        max(h - 2 * pad, 0.1),
+        boxstyle=f"round,pad={pad},rounding_size={pad * 1.4}",
+        facecolor=fc,
+        edgecolor=ec,
+        linewidth=lw,
+        linestyle=ls,
+        zorder=zorder,
+    )
+    ax.add_patch(patch)
+    return patch
+
+
+def _arrow(ax, p0, p1, color="#334e68", lw=1.15, ls="-", rad=0.0, ms=9.5, zorder=4):
+    arr = FancyArrowPatch(
+        p0,
+        p1,
+        arrowstyle="-|>,head_length=4.5,head_width=2.6",
+        connectionstyle=f"arc3,rad={rad}",
+        color=color,
+        linewidth=lw,
+        linestyle=ls,
+        mutation_scale=ms / 9.5,
+        shrinkA=0,
+        shrinkB=0,
+        zorder=zorder,
+    )
+    ax.add_patch(arr)
+    return arr
+
+
+def _poly_arrow(ax, pts, color="#334e68", lw=1.15, ls="-", zorder=4):
+    """Draw a clean orthogonal polyline ending with a crisp arrowhead."""
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    ax.plot(xs[:-1], ys[:-1], color=color, lw=lw, ls=ls, solid_capstyle="round",
+            solid_joinstyle="round", zorder=zorder)
+    _arrow(ax, pts[-2], pts[-1], color=color, lw=lw, ls=ls, zorder=zorder)
+
+
 def make_fig1_method():
-    """Two-column 3-panel method overview combining CF flow, IMQ, and tracker."""
-    im_a = trim_uniform_border(load_rgb(ASSETS / "one-step-cf-flow.png"), pad=16)
-    im_b = trim_uniform_border(load_rgb(ASSETS / "analytic-imq-interactions.png"), pad=16)
-    im_c = trim_uniform_border(load_rgb(ASSETS / "field-amortization.png"), pad=16)
+    """Unified publication-grade vector pipeline diagram mapping directly to Sec. 3.1-3.4."""
+    fig, ax = plt.subplots(figsize=(11.4, 3.95), dpi=300)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 34.0)
+    ax.axis("off")
+    plt.subplots_adjust(left=0.004, right=0.996, top=0.99, bottom=0.01)
 
-    fig = plt.figure(figsize=(10.5, 3.45), dpi=300)
-    gs = gridspec.GridSpec(2, 2, height_ratios=[0.90, 1.05], hspace=0.22, wspace=0.06,
-                           left=0.01, right=0.99, top=0.94, bottom=0.02)
+    # Palette (cohesive muted academic colors)
+    DARK = "#102a43"
+    MID = "#486581"
+    NAVY_BG = "#f4f8fc"
+    NAVY_BD = "#b8cde0"
+    TEAL_BG = "#f2f9f9"
+    TEAL_BD = "#aed4d8"
+    WARM_BG = "#fdf7f3"
+    WARM_BD = "#e4c2b2"
+    GRAY_BG = "#eef2f6"
+    GRAY_BD = "#9fb3c8"
 
-    ax_top = fig.add_subplot(gs[0, :])
-    ax_top.imshow(im_a)
-    ax_top.axis("off")
-    ax_top.set_title("(a) Characteristic-Function Discrepancy for One-Step Generation",
-                     fontsize=9.5, fontweight="bold", color=NAVY, loc="left", pad=3)
+    # ---- Stage containers (identical full height, headers cleanly at the very top) ----
+    _rbox(ax, 0.6, 0.7, 33.5, 32.6, fc=NAVY_BG, ec=NAVY_BD, lw=1.0, pad=0.5, zorder=1)
+    _rbox(ax, 35.4, 0.7, 31.3, 32.6, fc=TEAL_BG, ec=TEAL_BD, lw=1.0, pad=0.5, zorder=1)
+    _rbox(ax, 68.1, 0.7, 31.3, 32.6, fc=WARM_BG, ec=WARM_BD, lw=1.0, pad=0.5, zorder=1)
 
-    ax_bl = fig.add_subplot(gs[1, 0])
-    ax_bl.imshow(im_b)
-    ax_bl.axis("off")
-    ax_bl.set_title("(b) Analytic IMQ Removes Frequency Sampling",
-                    fontsize=9.2, fontweight="bold", color=NAVY, loc="left", pad=3)
+    # Stage header bars (top of containers: y=30.4..32.6 — ZERO lines ever cross headers!)
+    _rbox(ax, 1.4, 30.4, 31.9, 2.25, fc=NAVY, ec=NAVY, lw=0.6, pad=0.25, zorder=2)
+    ax.text(17.35, 31.52, "1. Three-Branch Encoding  (Sec. 3.1–3.2)",
+            ha="center", va="center", color="white", fontsize=8.7, fontweight="bold", zorder=3)
 
-    ax_br = fig.add_subplot(gs[1, 1])
-    ax_br.imshow(im_c)
-    ax_br.axis("off")
-    ax_br.set_title("(c) Field Tracker Amortizes Reference Variance",
-                    fontsize=9.2, fontweight="bold", color=NAVY, loc="left", pad=3)
+    _rbox(ax, 36.2, 30.4, 29.7, 2.25, fc=TEAL, ec=TEAL, lw=0.6, pad=0.25, zorder=2)
+    ax.text(51.05, 31.52, "2. Analytic IMQ Transport Field  (Sec. 3.3)",
+            ha="center", va="center", color="white", fontsize=8.7, fontweight="bold", zorder=3)
 
-    for ax in (ax_top, ax_bl, ax_br):
-        for spine in ax.spines.values():
-            spine.set_visible(False)
+    _rbox(ax, 68.9, 30.4, 29.7, 2.25, fc=TERRA, ec=TERRA, lw=0.6, pad=0.25, zorder=2)
+    ax.text(83.75, 31.52, "3. Amortized Field Supervision  (Sec. 3.4)",
+            ha="center", va="center", color="white", fontsize=8.7, fontweight="bold", zorder=3)
+
+    # ==================== STAGE 1: THREE-BRANCH ENCODING ====================
+    y_top, y_mid, y_bot = 19.6, 13.8, 8.2
+
+    # Input chips (left column, generous margin before arrow)
+    ax.text(5.45, y_top + 0.78, "Interpolant input", ha="center", va="center",
+            color=MID, fontsize=6.9, fontweight="bold", zorder=3)
+    ax.text(5.45, y_top - 0.65, r"$x_t=(1\!-\!t)x_{\mathrm{real}}+tz$",
+            ha="center", va="center", color=DARK, fontsize=7.0, zorder=3)
+
+    ax.text(5.45, y_mid + 0.78, "Real data", ha="center", va="center",
+            color=TEAL, fontsize=6.9, fontweight="bold", zorder=3)
+    ax.text(5.45, y_mid - 0.65, r"$(x_{\mathrm{real}},\,c)\sim Q$",
+            ha="center", va="center", color=DARK, fontsize=7.2, zorder=3)
+
+    ax.text(5.45, y_bot + 0.78, "Indep. noise", ha="center", va="center",
+            color=TERRA, fontsize=6.9, fontweight="bold", zorder=3)
+    ax.text(5.45, y_bot - 0.65, r"$z'\sim\mathcal{N}(0,I)$",
+            ha="center", va="center", color=DARK, fontsize=7.2, zorder=3)
+
+    # Trainable Generator G_theta (Row 1) & Detached Eval Copy (Row 3)
+    _rbox(ax, 11.7, y_top - 1.75, 8.4, 3.5, fc=NAVY, ec="#0d2842", lw=1.0, pad=0.3, zorder=3)
+    ax.text(15.9, y_top + 0.45, r"Generator $G_\theta$", ha="center", va="center",
+            color="white", fontsize=8.0, fontweight="bold", zorder=4)
+    ax.text(15.9, y_top - 0.85, "(trainable)", ha="center", va="center",
+            color="#cde0f2", fontsize=6.7, zorder=4)
+
+    _rbox(ax, 11.7, y_bot - 1.75, 8.4, 3.5, fc="white", ec=TERRA, lw=1.0, ls="--", pad=0.3, zorder=3)
+    ax.text(15.9, y_bot + 0.45, r"$G_\theta$ (eval, $\mathrm{sg}$)", ha="center", va="center",
+            color=TERRA, fontsize=7.7, fontweight="bold", zorder=4)
+    ax.text(15.9, y_bot - 0.85, "unbiased repulsion", ha="center", va="center",
+            color=MID, fontsize=6.4, zorder=4)
+
+    # Shared vertical Frozen Encoder f + Norm N
+    _rbox(ax, 22.1, 6.2, 5.8, 15.6, fc=GRAY_BG, ec=GRAY_BD, lw=1.0, pad=0.35, zorder=3)
+    ax.text(25.0, 16.4, "Frozen\nEncoder", ha="center", va="center",
+            color=DARK, fontsize=7.6, fontweight="bold", zorder=4)
+    ax.text(25.0, 13.3, r"$f$", ha="center", va="center",
+            color=NAVY, fontsize=9.8, fontweight="bold", zorder=4)
+    ax.text(25.0, 10.6, r"$+$ Norm $\mathcal{N}$", ha="center", va="center",
+            color=DARK, fontsize=7.3, fontweight="bold", zorder=4)
+    ax.text(25.0, 8.3, "EMA / RMS", ha="center", va="center",
+            color=MID, fontsize=6.5, zorder=4)
+
+    # Feature chips (h, r, s)
+    _rbox(ax, 29.4, y_top - 1.4, 3.9, 2.8, fc="#dbeafe", ec=NAVY, lw=1.0, pad=0.22, zorder=3)
+    ax.text(31.35, y_top + 0.35, r"$h$", ha="center", va="center",
+            color=NAVY, fontsize=9.0, fontweight="bold", zorder=4)
+    ax.text(31.35, y_top - 0.72, "live grad", ha="center", va="center",
+            color=NAVY, fontsize=5.8, zorder=4)
+
+    _rbox(ax, 29.4, y_mid - 1.4, 3.9, 2.8, fc="#dff3f4", ec=TEAL, lw=0.95, ls="--", pad=0.22, zorder=3)
+    ax.text(31.35, y_mid + 0.35, r"$r$", ha="center", va="center",
+            color=TEAL, fontsize=9.0, fontweight="bold", zorder=4)
+    ax.text(31.35, y_mid - 0.72, "real (sg)", ha="center", va="center",
+            color=TEAL, fontsize=5.8, zorder=4)
+
+    _rbox(ax, 29.4, y_bot - 1.4, 3.9, 2.8, fc="#fbe8e0", ec=TERRA, lw=0.95, ls="--", pad=0.22, zorder=3)
+    ax.text(31.35, y_bot + 0.35, r"$s$", ha="center", va="center",
+            color=TERRA, fontsize=9.0, fontweight="bold", zorder=4)
+    ax.text(31.35, y_bot - 0.72, "ref. (sg)", ha="center", va="center",
+            color=TERRA, fontsize=5.8, zorder=4)
+
+    # Stage 1 arrows
+    _arrow(ax, (10.15, y_top), (11.6, y_top), color=NAVY)
+    _arrow(ax, (20.1, y_top), (22.0, y_top), color=NAVY)
+    ax.text(21.05, y_top + 0.9, r"$x$", ha="center", va="center", color=NAVY, fontsize=7.5)
+    _arrow(ax, (27.9, y_top), (29.3, y_top), color=NAVY)
+
+    _arrow(ax, (10.15, y_mid), (22.0, y_mid), color=TEAL)
+    _arrow(ax, (27.9, y_mid), (29.3, y_mid), color=TEAL)
+
+    _arrow(ax, (10.15, y_bot), (11.6, y_bot), color=TERRA)
+    _arrow(ax, (20.1, y_bot), (22.0, y_bot), color=TERRA)
+    ax.text(21.05, y_bot + 0.9, r"$x'$", ha="center", va="center", color=TERRA, fontsize=7.5)
+    _arrow(ax, (27.9, y_bot), (29.3, y_bot), color=TERRA)
+
+    # Compact 1-NFE inference footer strip inside Stage 1
+    _rbox(ax, 1.4, 1.4, 31.9, 3.4, fc="#e6f4f5", ec="#7fb7be", lw=0.85, pad=0.25, zorder=2)
+    ax.text(2.2, 3.1, "1-NFE Inference:", ha="left", va="center",
+            color=TEAL, fontsize=7.0, fontweight="bold", zorder=3)
+    ax.text(10.6, 3.1,
+            r"$z\sim\mathcal{N}(0,I)\;\longrightarrow\;G_{\theta_{\mathrm{EMA}}}(z,c,t{=}1)$  (no tracker / $f$)",
+            ha="left", va="center", color=DARK, fontsize=6.8, zorder=3)
+
+    # ==================== STAGE 2: ANALYTIC IMQ TRANSPORT FIELD ====================
+    # Upper geometric vector-field inset
+    _rbox(ax, 36.3, 12.1, 29.5, 10.6, fc="white", ec="#c7dfe2", lw=0.9, pad=0.3, zorder=2)
+    ax.text(37.3, 21.7, "Sample-Level Transport Field", ha="left", va="center",
+            color=DARK, fontsize=7.8, fontweight="bold", zorder=3)
+    ax.text(64.9, 21.7, "linear O(Bd) cost", ha="right", va="center",
+            color=TEAL, fontsize=6.9, fontweight="bold", zorder=3)
+
+    # Anchor h, real r, model s points (shifted up slightly for bottom breathing room)
+    xh, yh = 46.6, 16.3
+    xr, yr = 57.0, 19.3
+    xs, ys = 39.7, 18.2
+
+    # Faint dashed guide lines to references
+    ax.plot([xh, xr], [yh, yr], color="#bfe0e3", lw=0.9, ls=":", zorder=2)
+    ax.plot([xs, xh], [ys, yh], color="#ecc7b7", lw=0.9, ls=":", zorder=2)
+
+    # Force vectors from h
+    va_x, va_y = 6.6, 2.05
+    vr_x, vr_y = 5.0, -1.35
+    vn_x, vn_y = va_x + vr_x * 0.72, va_y + vr_y * 0.72
+
+    _arrow(ax, (xh, yh), (xh + va_x, yh + va_y), color=TEAL, lw=1.7, zorder=4)
+    _arrow(ax, (xh, yh), (xh + vr_x, yh + vr_y), color=TERRA, lw=1.7, zorder=4)
+    _arrow(ax, (xh, yh), (xh + vn_x, yh + vn_y), color=NAVY, lw=2.0, zorder=5)
+
+    # Reference dots
+    ax.add_patch(Circle((xh, yh), 0.54, fc=NAVY, ec="white", lw=0.8, zorder=6))
+    ax.add_patch(Circle((xr, yr), 0.56, fc=TEAL, ec="white", lw=0.8, zorder=6))
+    ax.add_patch(Circle((xs, ys), 0.56, fc="white", ec=TERRA, lw=1.4, zorder=6))
+
+    # Crisp geometric labels (zero overlap!)
+    ax.text(xh - 1.5, yh - 1.05, r"$\mathrm{sg}[h]$", ha="center", va="center",
+            color=NAVY, fontsize=7.5, fontweight="bold", zorder=6)
+    ax.text(xr + 1.6, yr + 0.45, r"real $r$", ha="left", va="center",
+            color=TEAL, fontsize=7.4, fontweight="bold", zorder=6)
+    ax.text(xs + 0.2, ys + 1.3, r"model $s$", ha="center", va="center",
+            color=TERRA, fontsize=7.4, fontweight="bold", zorder=6)
+
+    ax.text(xh + 3.0, yh + 2.35, r"$+b_{\mathrm{IMQ}}(h,r)$", ha="center", va="center",
+            color=TEAL, fontsize=7.0, fontweight="bold", zorder=6)
+    ax.text(xh + 3.0, yh - 2.05, r"$-\lambda\,b_{\mathrm{IMQ}}(h,s)$", ha="center", va="center",
+            color=TERRA, fontsize=7.0, fontweight="bold", zorder=6)
+    ax.text(xh + vn_x + 2.1, yh + vn_y + 0.15, r"$\widehat{v}$", ha="center", va="center",
+            color=NAVY, fontsize=9.5, fontweight="bold", zorder=6)
+
+    # Clean bottom caption inside inset with generous margin
+    ax.text(51.05, 12.95, r"distance-decaying restoring force (tail $\sim r^{-2}$ vs. Energy unit vector)",
+            ha="center", va="center", color=MID, fontsize=6.4, style="italic", zorder=4)
+
+    # Lower closed-form equation card inside Stage 2
+    _rbox(ax, 36.3, 1.4, 29.5, 9.9, fc="white", ec="#c7dfe2", lw=0.9, pad=0.3, zorder=2)
+    ax.text(51.05, 10.1, "Exact Radial Integral + Spherical Limit  (No Freq. Sampling)",
+            ha="center", va="center", color=TEAL, fontsize=7.0, fontweight="bold", zorder=3)
+    ax.text(51.05, 6.75,
+            r"$b_{\mathrm{IMQ}}(h,y) = \frac{y-h}{d\ell^2}\left(1 + \frac{\|y-h\|^2}{d\ell^2}\right)^{-3/2}$",
+            ha="center", va="center", color=DARK, fontsize=8.4, zorder=3)
+    ax.text(51.05, 3.05,
+            r"$\widehat{v} = \gamma\!\left(b_{\mathrm{IMQ}}(\mathrm{sg}[h],r) - \lambda\,b_{\mathrm{IMQ}}(\mathrm{sg}[h],s)\right)$",
+            ha="center", va="center", color=NAVY, fontsize=8.1, fontweight="bold", zorder=3)
+
+    # Arrows connecting Stage 1 -> Stage 2
+    _arrow(ax, (33.3, y_top), (36.2, y_top), color=NAVY, ls="--")
+    _arrow(ax, (33.3, y_mid), (36.2, y_mid), color=TEAL, ls="--")
+    _arrow(ax, (33.3, y_bot), (36.2, y_bot), color=TERRA, ls="--")
+
+    # ==================== STAGE 3: AMORTIZED FIELD SUPERVISION ====================
+    # Upper-left: Mixing node v_mix
+    _rbox(ax, 69.9, 15.2, 13.5, 7.1, fc="white", ec=NAVY_BD, lw=0.95, pad=0.3, zorder=3)
+    ax.text(76.65, 21.1, "Field Mixing", ha="center", va="center",
+            color=NAVY, fontsize=7.6, fontweight="bold", zorder=4)
+    ax.text(76.65, 18.75, r"$\widehat{v}_{\mathrm{mix}}=(1\!-\!\rho)\widehat{v}+\rho\,\mathrm{sg}[v_{\mathrm{trk}}]$",
+            ha="center", va="center", color=DARK, fontsize=7.25, zorder=4)
+    ax.text(76.65, 16.3, r"Direct: $\rho{=}0\;\;\cdot\;\;$Amort.: $\rho{>}0$",
+            ha="center", va="center", color=MID, fontsize=6.4, zorder=4)
+
+    # Upper-right: Detached target + Generator loss L_G
+    _rbox(ax, 85.4, 15.2, 13.1, 7.1, fc="#eef4fb", ec=NAVY, lw=1.1, pad=0.3, zorder=3)
+    ax.text(91.95, 21.1, "Generator Target & Loss", ha="center", va="center",
+            color=NAVY, fontsize=7.4, fontweight="bold", zorder=4)
+    ax.text(91.95, 18.8, r"$h_{\mathrm{tgt}}=\mathrm{sg}[h+\widehat{v}_{\mathrm{mix}}]$",
+            ha="center", va="center", color=DARK, fontsize=7.6, zorder=4)
+    ax.text(91.95, 16.4, r"$\mathcal{L}_G=\mathrm{MSE}(h,\,h_{\mathrm{tgt}})$",
+            ha="center", va="center", color=NAVY, fontsize=7.8, fontweight="bold", zorder=4)
+
+    # Lower-left: Corridor query q
+    _rbox(ax, 69.9, 7.6, 11.4, 4.4, fc="white", ec=WARM_BD, lw=0.9, pad=0.25, zorder=3)
+    ax.text(75.6, 10.75, "Corridor Query", ha="center", va="center",
+            color=MID, fontsize=6.9, fontweight="bold", zorder=4)
+    ax.text(75.6, 8.85, r"$q=\alpha r+(1\!-\!\alpha)\mathrm{sg}[h]$",
+            ha="center", va="center", color=DARK, fontsize=6.9, zorder=4)
+
+    # Lower-right: Trainable Tracker v_psi
+    _rbox(ax, 83.2, 7.6, 15.3, 4.4, fc=TERRA, ec="#9a4626", lw=1.0, pad=0.25, zorder=3)
+    ax.text(90.85, 10.6, r"Field Tracker $v_\psi(q,c,t)$", ha="center", va="center",
+            color="white", fontsize=7.8, fontweight="bold", zorder=4)
+    ax.text(90.85, 8.75, "amortizes reference variance", ha="center", va="center",
+            color="#fde4d9", fontsize=6.3, zorder=4)
+
+    # Bottom-right: Tracker loss L_T
+    _rbox(ax, 83.2, 1.4, 15.3, 3.8, fc="#fdf1ea", ec=TERRA, lw=1.0, pad=0.25, zorder=3)
+    ax.text(90.85, 4.1, "Tracker Loss (updates $\\psi$)", ha="center", va="center",
+            color=TERRA, fontsize=6.9, fontweight="bold", zorder=4)
+    ax.text(90.85, 2.35, r"$\mathcal{L}_T=\mathrm{MSE}(v_{\mathrm{trk}},\,\mathrm{sg}[\widehat{v}])$",
+            ha="center", va="center", color=DARK, fontsize=7.5, fontweight="bold", zorder=4)
+
+    # Arrows connecting Stage 2 -> Stage 3 (clean split with white-backed v_hat badge)
+    ax.plot([65.8, 67.4], [14.0, 14.0], color=NAVY, lw=1.25, zorder=4)
+    _poly_arrow(ax, [(67.4, 14.0), (67.4, 18.8), (69.8, 18.8)], color=NAVY, lw=1.2)
+    _poly_arrow(ax, [(67.4, 14.0), (67.4, 3.3), (83.1, 3.3)], color=NAVY, lw=1.1, ls="--")
+    ax.text(67.4, 16.4, r"$\widehat{v}$", ha="center", va="center",
+            color=NAVY, fontsize=8.0, fontweight="bold", zorder=6,
+            bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=NAVY_BD, lw=0.6))
+    ax.text(74.8, 4.3, r"$\mathrm{sg}[\widehat{v}]$  (detached target)", ha="center", va="center",
+            color=NAVY, fontsize=6.7, zorder=4)
+
+    # Arrows inside Stage 3
+    _arrow(ax, (83.4, 18.8), (85.3, 18.8), color=NAVY, lw=1.2)
+    _arrow(ax, (81.3, 9.8), (83.1, 9.8), color=TERRA, lw=1.1)
+    _arrow(ax, (90.85, 7.6), (90.85, 5.3), color=TERRA, lw=1.15)
+    ax.text(93.8, 6.45, r"$v_{\mathrm{trk}}$", ha="center", va="center",
+            color=TERRA, fontsize=7.4, fontweight="bold", zorder=4)
+
+    # Upward sg[v_trk] arrow from v_psi into v_mix (label cleanly in pill on horizontal segment)
+    _poly_arrow(ax, [(85.8, 12.0), (85.8, 13.6), (76.65, 13.6), (76.65, 15.1)],
+                color=TERRA, lw=1.15, ls="--")
+    ax.text(81.6, 13.6, r"$\mathrm{sg}[v_{\mathrm{trk}}]$", ha="center", va="center",
+            color=TERRA, fontsize=6.8, fontweight="bold", zorder=6,
+            bbox=dict(boxstyle="round,pad=0.14", fc=WARM_BG, ec="none"))
+
+    # ==================== UPPER ROUTING CHANNEL (BELOW HEADERS — ZERO CROSSINGS!) ====================
+    # 1) Live feature h bus: top of h (31.35, 21.0) -> y=24.6 -> into L_G (89.5, 22.35)
+    _poly_arrow(ax, [(31.35, 21.0), (31.35, 24.6), (89.5, 24.6), (89.5, 22.35)],
+                color=NAVY, lw=1.25, ls="-", zorder=5)
+    ax.text(51.05, 24.6, r"Live query feature $h$  (retains gradient through frozen $f$)",
+            ha="center", va="center", color=NAVY, fontsize=7.1, fontweight="bold", zorder=6,
+            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=NAVY_BD, lw=0.65))
+
+    # 2) Backprop gradient bus: top of L_G (94.0, 22.35) -> y=28.0 -> down into G_theta (15.9, 21.45)
+    _poly_arrow(ax, [(94.0, 22.35), (94.0, 28.0), (15.9, 28.0), (15.9, 21.45)],
+                color=TERRA, lw=1.35, ls="--", zorder=5)
+    ax.text(51.05, 28.0,
+            r"Generator gradient $\nabla_\theta \mathcal{L}_G \propto -J_\theta^\top Df(x)^\top \widehat{v}_{\mathrm{mix}}$   (dashed = stop-grad / backprop)",
+            ha="center", va="center", color=TERRA, fontsize=7.1, fontweight="bold", zorder=6,
+            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=WARM_BD, lw=0.65))
 
     fig.savefig(OUT / "fig1_method.pdf", bbox_inches="tight", pad_inches=0.04)
-    fig.savefig(ASSETS / "fig1_method.png", dpi=220, bbox_inches="tight", pad_inches=0.04)
+    fig.savefig(ASSETS / "fig1_method.png", dpi=260, bbox_inches="tight", pad_inches=0.04)
     plt.close(fig)
 
 
