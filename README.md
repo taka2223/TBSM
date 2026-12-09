@@ -35,7 +35,7 @@ One-step generative models $x = G_\theta(z)$ map noise to data in a single forwa
 1. **Frequency-sampling variance** — eliminated in high-dimensional representation spaces via a **closed-form Inverse Multiquadric (IMQ) surrogate** derived from exact scalar-frequency integration and spherical asymptotics, running in $O(Bd)$ without random projection sampling.
 2. **Reference-sampling variance** — reduced across minibatches by regressing detached single-pair forces with a **conditional vector-field tracker** $v_\psi$ and forming mixed detached supervision targets $h_{\mathrm{tgt}} = \mathrm{sg}[h + (1-\rho)\hat{v} + \rho v_\psi]$.
 
-Across deterministic quadrature diagnostics, Two Moons, MNIST, CIFAR-10, and ImageNet-256, we isolate when the IMQ approximation is accurate, why CF kernels remain stable under multi-step refinement where Energy distance diverges, and how strongly field amortization improves high-dimensional sample quality.
+Across deterministic quadrature diagnostics, Two Moons, MNIST, and ImageNet-256, we isolate when the IMQ approximation is accurate, why CF kernels remain stable under multi-step refinement where Energy distance diverges, and how strongly field amortization improves high-dimensional sample quality.
 
 ---
 
@@ -78,9 +78,8 @@ Controlling initialization, seed, optimizer, and RMS-calibrated IMQ scale ($\gam
   <img src="./docs/assets/mnist-fid-curves.png" width="96%" alt="MNIST FID-10K learning curves (grayscale and raw RGB) across 5k, 10k, and 20k updates.">
 </p>
 
-### 4. ImageNet-256 (1-NFE, 100k Updates) & CIFAR-10 Pilots
+### 4. ImageNet-256 (1-NFE, 100k Updates)
 - **ImageNet-256** (pretrained SiT-L/2 / DiT-L/2 latent backbone, frozen SigLIP-2, both arms $\rho = 0.9$): **Analytic IMQ (`sigreg_imq`) achieves 1-NFE FID-50K `5.339`** vs. **TBSM / Energy `5.347`** (`experiments/results/imagenet_sit_l_siglip256_fid50k.json`) at $O(Bd)$ field cost.
-- **CIFAR-10 Pilots**: Scratch identity-space 3k runs yield pixel SW2 `0.1105` (Amortized IMQ) vs. `0.1129` (Direct IMQ) without semantic visual structure, confirming the role of frozen semantic encoders; a pretrained 55.7M EDM + frozen ResNet-18 pipeline was verified on Apple MPS (~0.53 s/step at batch 2) and documented for GPU scaling.
 
 <p align="center">
   <img src="./docs/assets/preliminary-step90k.png" width="96%" alt="1-NFE ImageNet-256 samples from Analytic IMQ at step 90,000.">
@@ -94,8 +93,8 @@ Controlling initialization, seed, optimizer, and RMS-calibrated IMQ scale ($\gam
 | :--- | :--- |
 | [`report/`](./report/) | LaTeX source ([`main.tex`](./report/main.tex), CVPR template), bibliography ([`references.bib`](./report/references.bib)), figure script ([`make_figures.py`](./report/make_figures.py)), and compiled 8-page report ([`main.pdf`](./report/main.pdf)). |
 | [`docs/`](./docs/) | Static GitHub Pages results webpage ([`index.html`](./docs/index.html), [`style.css`](./docs/style.css), curated figures, and synced [`final-report.pdf`](./docs/assets/final-report.pdf)). |
-| [`DATASETS_AND_BENCHMARKS.md`](./DATASETS_AND_BENCHMARKS.md) | Complete specification of all 4 benchmarks, preprocessing, SHA-256 checksums, and evaluation protocols. |
-| [`experiments/`](./experiments/) | Controlled experiment suites: Two Moons (`two_moons_tbsm.py`, `two_moons_diffusion.py`, `eval_two_moons_steps.py`), MNIST (`run_mnist_resnet_pair.py`, `continue_mnist_resnet.py`, `evaluate_mnist_fid.py`), CIFAR-10 (`experiments/cifar/`), ImageNet (`imagenet_tbsm.py`, `configs/imagenet_sit_l_siglip256/`), numerical/device tests (`test_sigreg_imq.py`, `test_local_device.py`), and structured metrics (`experiments/results/`). |
+| [`DATASETS_AND_BENCHMARKS.md`](./DATASETS_AND_BENCHMARKS.md) | Complete specification of all 3 benchmarks, preprocessing, SHA-256 checksums, and evaluation protocols. |
+| [`experiments/`](./experiments/) | Controlled experiment suites: Two Moons (`two_moons_tbsm.py`, `two_moons_diffusion.py`, `eval_two_moons_steps.py`), MNIST (`run_mnist_resnet_pair.py`, `continue_mnist_resnet.py`, `evaluate_mnist_fid.py`), ImageNet (`imagenet_tbsm.py`, `configs/imagenet_sit_l_siglip256/`), numerical/device tests (`test_sigreg_imq.py`, `test_local_device.py`), and structured metrics (`experiments/results/`). |
 | [`minimal/`](./minimal/) | Lightweight single-device training framework (extended with `IMQGaussianField`, RMS calibration, and Apple MPS support via [`tbsm_runtime.py`](./tbsm_runtime.py)). |
 | [`imgnet/`](./imgnet/) | ImageNet-1K latent/pixel training and evaluation framework, extended with [`imgnet/methods/sigreg.py`](./imgnet/methods/sigreg.py), [`imgnet/methods/fd_loss.py`](./imgnet/methods/fd_loss.py), and SiT backbone integration. |
 
@@ -142,7 +141,7 @@ python report/make_figures.py
 cd report && pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```
 
-Full step-by-step commands for every benchmark (including CIFAR-10 and ImageNet-256) are documented in [`experiments/COURSE_PROJECT.md`](./experiments/COURSE_PROJECT.md) and [`DATASETS_AND_BENCHMARKS.md`](./DATASETS_AND_BENCHMARKS.md).
+Full step-by-step commands for every benchmark (including ImageNet-256) are documented in [`experiments/COURSE_PROJECT.md`](./experiments/COURSE_PROJECT.md) and [`DATASETS_AND_BENCHMARKS.md`](./DATASETS_AND_BENCHMARKS.md).
 
 ---
 

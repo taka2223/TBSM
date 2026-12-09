@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>One-Step Generation via Characteristic-Function Distribution Matching</title>
-  <meta name="description" content="COMP 690 Final Project by Zhixuan Zhou: Analytic IMQ kernels and amortized field supervision for one-step generative modeling across Two Moons, MNIST, CIFAR-10, and ImageNet-256.">
+  <meta name="description" content="COMP 690 Final Project by Zhixuan Zhou: Analytic IMQ kernels and amortized field supervision for one-step generative modeling across Two Moons, MNIST, and ImageNet-256.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,7 +15,6 @@
         <a href="#method">Method</a>
         <a href="#two-moons">Two Moons</a>
         <a href="#mnist">MNIST</a>
-        <a href="#cifar">CIFAR-10</a>
         <a href="#imagenet">ImageNet-256</a>
         <a href="#reproduce">Code &amp; Data</a>
         <a href="assets/final-report.pdf">Report PDF</a>
@@ -306,34 +305,6 @@
       </div>
     </section>
 
-    <!-- CIFAR-10 -->
-    <section class="block" id="cifar">
-      <div class="container">
-        <h2>CIFAR-10: Pixel-Space vs. Pretrained EDM Pilots</h2>
-        <p class="lead">
-          On CIFAR-10 (32&times;32 RGB), we ran both scratch pixel-space pilots (2.45M U-Net, 3k steps) and ImageNet-aligned pretrained 55.7M NVIDIA EDM SongUNet pilots with frozen ResNet-18 features on Apple M2 MPS.
-        </p>
-
-        <div class="tab-bar" role="tablist" aria-label="CIFAR-10 pilot views">
-          <button class="tab-btn active" data-tab-group="cifar" data-tab-target="cifar-edm">Pretrained 55.7M EDM Pilots</button>
-          <button class="tab-btn" data-tab-group="cifar" data-tab-target="cifar-scratch">Scratch Pixel-Space Pilots (3k)</button>
-        </div>
-
-        <div class="tab-panel active" data-tab-group="cifar" id="cifar-edm">
-          <figure>
-            <img class="zoomable" src="assets/cifar-edm-midrun.png" alt="CIFAR-10 pretrained 55.7M EDM samples at step 0, 250, and 1000">
-            <figcaption><strong>Pretrained EDM + ResNet-18 pilot progression (EMA, matched latents).</strong> Verified contiguous-NCHW MPS training (~0.53 s/step at batch 2, 1.80 GiB peak) and exact checkpoint resumption before pausing at 1k&ndash;1.8k steps due to fanless laptop compute constraints.</figcaption>
-          </figure>
-        </div>
-        <div class="tab-panel" data-tab-group="cifar" id="cifar-scratch">
-          <figure>
-            <img class="zoomable" src="assets/cifar-scratch-grids.png" alt="CIFAR-10 scratch identity pixel-space 3k step samples for Direct IMQ and Amortized IMQ">
-            <figcaption><strong>Scratch identity pixel-space pilots (3,000 steps, batch 16).</strong> Amortized IMQ yielded slightly lower projected Pixel SW2 (0.1105 vs. 0.1129; real train-vs-test 0.0157), but raw pixel matching lacked semantic structure&mdash;illustrating the gap between pixel space and semantic visual encoders.</figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
     <!-- ImageNet-256 -->
     <section class="block" id="imagenet">
       <div class="container">
@@ -385,7 +356,7 @@
             <ul>
               <li><a href="assets/final-report.pdf"><strong>Final Report (PDF)</strong></a> &mdash; 8-page project report + verified references (LaTeX source in <code>report/</code>).</li>
               <li><a href="https://github.com/taka2223/TBSM/blob/main/DATASETS_AND_BENCHMARKS.md"><strong>Datasets &amp; Benchmarks Guide</strong></a> &mdash; preprocessing, SHA-256 checksums, and evaluation protocols.</li>
-              <li><a href="https://github.com/taka2223/TBSM/blob/main/experiments/COURSE_PROJECT.md"><strong>Experiment Reproduction Guide</strong></a> &mdash; exact CLI commands for Two Moons, MNIST, CIFAR-10, and ImageNet.</li>
+              <li><a href="https://github.com/taka2223/TBSM/blob/main/experiments/COURSE_PROJECT.md"><strong>Experiment Reproduction Guide</strong></a> &mdash; exact CLI commands for Two Moons, MNIST, and ImageNet.</li>
               <li><code>imgnet/methods/sigreg.py</code> &amp; <code>minimal/methods/tbsm.py</code> &mdash; core <code>IMQGaussianField</code> and amortized tracker modules.</li>
             </ul>
           </div>

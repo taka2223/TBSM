@@ -10,7 +10,6 @@ This document specifies all datasets, synthetic distributions, pretrained assets
 |---|---:|---|---|---|---|
 | **Two Moons** | 2D continuous | Raw 2D coordinates | Fresh population draws ($B=1024$, 30k–50k steps) | SW2 (4,096 pts, 128 dirs), Off-manifold $>0.15$, Central gap, Analytic 2D SIGReg $\mathrm{MMD}^2$, Matched force probe | Completed (Scratch, Warm-start, Sampled-CF, Mixed-noise 1/2/4-step, 50k ext.) |
 | **MNIST** | $32\times 32$ (resized from $28\times 28$) | Frozen ImageNet ResNet-18 pre-pooling ($512\times 7\times 7$) | 60,000 train / 10,000 test ($B=16$, 5k / 10,001 / 20k steps) | FID-10K (Grayscale & Raw RGB, 1,000/digit, TF-compat Inception-v3) | Completed (3-arm controlled ablation) |
-| **CIFAR-10** | $32\times 32\times 3$ RGB | Identity pixel space (scratch) & ResNet-18 `layer2` (pretrained EDM) | 50,000 train / 10,000 test ($B=16$ / $B=2$–$32$) | Projected Pixel SW2 (10k vs. 10k, 128 dirs), FID-10K pipeline | Pilots completed; full 20k–50k pretrained EDM paused due to laptop compute |
 | **ImageNet-1K 256** | $256\times 256\times 3$ ($32\times 32\times 4$ VAE latent) | Frozen SigLIP2-B/16-256 ($256\times 768 = 196{,}608$-d) | 1.28M train latents ($B=32$, 100k updates, single GPU per arm) | FID-50K (1-NFE EMA, no CFG, FP64 population cov.) | Existing paired 100k record & 90k pilot grids |
 
 ---
@@ -56,18 +55,7 @@ This document specifies all datasets, synthetic distributions, pretrained assets
 
 ---
 
-## 4. CIFAR-10 (Natural Image Pilots & Pretrained EDM Pipeline)
-
-- **Source & Verification**: Official CIFAR-10 Python archive (`cifar-10-python.tar.gz`, 50,000 train / 10,000 test $32\times 32$ RGB images, 10 classes), MD5 `c58f30108f718f92721af3b95e74349a`, normalized to $[-1, 1]$.
-- **Configuration A — Scratch Identity-Space Pilots (`experiments/cifar/configs/imq_{direct,amortized}.yaml`)**: 2.45M-parameter conditional residual U-Net (`channels=[32, 64, 208]`, `tanh` output), identity pixel features, batch 16, 3,000 updates on Apple MPS. Evaluated via projected Pixel SW2 (10,000 class-balanced generated vs. 10,000 test images, 128 directions; train-vs-test baseline: `0.0157`).
-- **Configuration B — Pretrained EDM + ResNet-18 Pipeline (`experiments/cifar/configs/edm_*.yaml`)**:
-  - **Pretrained Generator**: Official NVIDIA class-conditional EDM SongUNet (`edm-cifar10-32x32-cond-vp.pkl`, 55,735,299 params, SHA-256 `b27385e4f2f8d4d1e2e2c03864c5a9574a0c58ba81eb11625ae6d15c401f4796`, NVlabs/edm commit `008a4e5316c8e3bfe61a62f874bddba254295afb`), converted to weights-only checkpoint via `experiments/cifar/convert_pretrained_edm.py`.
-  - **Feature Encoder**: Frozen ResNet-18 up to `layer2` ($128\times 4\times 4$ spatial feature map), with ImageNet-aligned running feature moments and token RMS normalization.
-  - **Training Schedule**: Mixed EDM inputs ($\sigma=80$ pure noise and $\sigma=1$ noisy real with equal probability), contiguous NCHW backward pass for MPS stability, generator EMA decay `0.999`. Paused during early pilots (1k–1.8k steps) due to Apple M2 Air thermal/runtime limits (~0.53–0.54 s/step at batch 2).
-
----
-
-## 5. ImageNet-1K 256×256 (Large-Scale Latent-Space Record)
+## 4. ImageNet-1K 256×256 (Large-Scale Latent-Space Record)
 
 - **Dataset & Latent Cache**: ImageNet-1K ($256\times 256$ Dhariwal center crops) pre-encoded into Stable Diffusion VAE (`sd-vae-ft-ema`) $32\times 32\times 4$ latent posterior moments (mean & std), scaled by `0.18215`. Paths are supplied via environment variables (`IMAGENET_MOMENTS_DIR`, `SD_VAE_DECODER_PATH`, `INCEPTION_PATH`, `IMAGENET_REF_STATS_PATH`, `IMM_ROOT`).
 - **Protocol (`experiments/configs/imagenet_sit_l_siglip256/`)**:
@@ -79,7 +67,7 @@ This document specifies all datasets, synthetic distributions, pretrained assets
 
 ---
 
-## 6. Reproducing the Environment and Benchmarks
+## 5. Reproducing the Environment and Benchmarks
 
 ```sh
 # 1. Create and activate the isolated macOS Python 3.11 environment
@@ -94,6 +82,6 @@ python experiments/test_sigreg_imq.py
 python experiments/test_local_device.py --device cpu
 python experiments/test_local_device.py --device mps
 
-# 3. Full reproduction commands for Two Moons, MNIST, CIFAR-10, and ImageNet
+# 3. Full reproduction commands for Two Moons, MNIST, and ImageNet
 # See experiments/COURSE_PROJECT.md and experiments/configs/imagenet_sit_l_siglip256/README.md
 ```
