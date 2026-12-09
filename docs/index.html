@@ -73,7 +73,7 @@
         </p>
         <figure>
           <img class="zoomable" src="assets/fig1_method.png" alt="Unified three-stage pipeline diagram: Three-Branch Encoding, Analytic IMQ Transport Field, and Amortized Field Supervision">
-          <figcaption><strong>Figure 1. Method overview.</strong> <strong>Stage 1:</strong> Trainable generator <em>G<sub>&theta;</sub></em> produces live query features <em>h</em> while real data and an independent eval-mode pass of <em>G<sub>&theta;</sub></em> supply detached references <em>(r, s)</em> through frozen encoder <em>f</em> and normalization <em>&#x1D4A9;</em>. <strong>Stage 2:</strong> Exact radial integration and spherical asymptotics replace frequency sampling with the closed-form, distance-decaying IMQ pair force <em>v&#770;</em> in <em>O(Bd)</em>. <strong>Stage 3:</strong> Conditional tracker <em>v<sub>&psi;</sub></em> amortizes single-pair reference variance across minibatches to form detached targets <em>h<sub>tgt</sub></em>, while inference executes <em>G<sub>&theta;<sub>EMA</sub></sub></em> alone in 1-NFE. <em>Click any figure to enlarge.</em></figcaption>
+          <figcaption><strong>Figure 1. Method overview.</strong> <strong>Stage 1:</strong> Trainable generator <em>G<sub>&theta;</sub></em> produces live query features <em>h</em> while real data and an independent detached pass of <em>G<sub>&theta;</sub></em> supply positive and negative references <em>(h<sub>+</sub>, h<sub>&minus;</sub>)</em> through frozen normalized encoder <em>f&#771; = Norm &circ; f</em>. <strong>Stage 2:</strong> Exact radial integration and spherical asymptotics replace frequency sampling with the closed-form, distance-decaying IMQ pair force <em>v&#770;</em> in <em>O(Bd)</em>. <strong>Stage 3:</strong> Conditional tracker <em>v<sub>&psi;</sub></em> amortizes single-pair reference variance across minibatches to form detached targets <em>h<sub>tgt</sub></em>, while inference executes <em>G<sub>&theta;<sub>EMA</sub></sub></em> alone in 1-NFE. <em>Click any figure to enlarge.</em></figcaption>
         </figure>
       </div>
     </section>
@@ -149,7 +149,7 @@
 
         <div class="tab-panel active" data-tab-group="moons" id="moons-1v2">
           <figure>
-            <img class="zoomable" src="assets/two-moons-1-vs-2-step.png" alt="Two Moons 1-step versus 2-step Euler scatter plots for Minibatch CF, Single-pair SIGReg, and Energy distance">
+            <img class="zoomable" src="assets/two-moons-1-vs-2-step.png" alt="Two Moons 1-step versus 2-step Euler scatter plots for Minibatch CF, Single-pair CF, and Energy distance">
             <figcaption><strong>1-step (4 &rarr; 0) vs. 2-step (4 &rarr; 0.7 &rarr; 0) Euler sampling from matched latents.</strong> Both CF models concentrate tightly on the crescent centerlines with a second call, while Energy expands well beyond the arcs (note wider axes on the Energy row).</figcaption>
           </figure>
         </div>

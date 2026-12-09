@@ -143,11 +143,11 @@ def make_fig1_method():
     # ==================== STAGE 1: THREE-BRANCH ENCODING ====================
     y_top, y_mid, y_bot = 19.6, 13.8, 8.2
 
-    # Input chips (left column, generous margin before arrow)
-    ax.text(5.45, y_top + 0.78, "Interpolant input", ha="center", va="center",
-            color=MID, fontsize=6.9, fontweight="bold", zorder=3)
-    ax.text(5.45, y_top - 0.65, r"$x_t=(1\!-\!t)x_{\mathrm{real}}+tz$",
-            ha="center", va="center", color=DARK, fontsize=7.0, zorder=3)
+    # Input chips (pure-noise formulation matching Sec. 3 & Theorem 1)
+    ax.text(5.45, y_top + 0.78, "Base noise", ha="center", va="center",
+            color=NAVY, fontsize=6.9, fontweight="bold", zorder=3)
+    ax.text(5.45, y_top - 0.65, r"$z\sim\mathcal{N}(0,I)$",
+            ha="center", va="center", color=DARK, fontsize=7.2, zorder=3)
 
     ax.text(5.45, y_mid + 0.78, "Real data", ha="center", va="center",
             color=TEAL, fontsize=6.9, fontweight="bold", zorder=3)
@@ -159,46 +159,46 @@ def make_fig1_method():
     ax.text(5.45, y_bot - 0.65, r"$z'\sim\mathcal{N}(0,I)$",
             ha="center", va="center", color=DARK, fontsize=7.2, zorder=3)
 
-    # Trainable Generator G_theta (Row 1) & Detached Eval Copy (Row 3)
+    # Trainable Generator G_theta (Row 1) & Detached Independent Copy (Row 3)
     _rbox(ax, 11.7, y_top - 1.75, 8.4, 3.5, fc=NAVY, ec="#0d2842", lw=1.0, pad=0.3, zorder=3)
     ax.text(15.9, y_top + 0.45, r"Generator $G_\theta$", ha="center", va="center",
             color="white", fontsize=8.0, fontweight="bold", zorder=4)
     ax.text(15.9, y_top - 0.85, "(trainable)", ha="center", va="center",
             color="#cde0f2", fontsize=6.7, zorder=4)
 
-    _rbox(ax, 11.7, y_bot - 1.75, 8.4, 3.5, fc="white", ec=TERRA, lw=1.0, ls="--", pad=0.3, zorder=3)
-    ax.text(15.9, y_bot + 0.45, r"$G_\theta$ (eval, $\mathrm{sg}$)", ha="center", va="center",
-            color=TERRA, fontsize=7.7, fontweight="bold", zorder=4)
-    ax.text(15.9, y_bot - 0.85, "unbiased repulsion", ha="center", va="center",
+    _rbox(ax, 11.7, y_bot - 1.75, 8.4, 3.5, fc="white", ec=SLATE, lw=1.0, ls="--", pad=0.3, zorder=3)
+    ax.text(15.9, y_bot + 0.45, r"$G_\theta$ ($\mathrm{sg}$)", ha="center", va="center",
+            color=TERRA, fontsize=7.9, fontweight="bold", zorder=4)
+    ax.text(15.9, y_bot - 0.85, "indep. repulsion", ha="center", va="center",
             color=MID, fontsize=6.4, zorder=4)
 
-    # Shared vertical Frozen Encoder f + Norm N
+    # Shared vertical Frozen Encoder f_tilde = Norm o f
     _rbox(ax, 22.1, 6.2, 5.8, 15.6, fc=GRAY_BG, ec=GRAY_BD, lw=1.0, pad=0.35, zorder=3)
-    ax.text(25.0, 16.4, "Frozen\nEncoder", ha="center", va="center",
+    ax.text(25.0, 16.5, "Frozen\nEncoder", ha="center", va="center",
             color=DARK, fontsize=7.6, fontweight="bold", zorder=4)
-    ax.text(25.0, 13.3, r"$f$", ha="center", va="center",
-            color=NAVY, fontsize=9.8, fontweight="bold", zorder=4)
-    ax.text(25.0, 10.6, r"$+$ Norm $\mathcal{N}$", ha="center", va="center",
-            color=DARK, fontsize=7.3, fontweight="bold", zorder=4)
-    ax.text(25.0, 8.3, "EMA / RMS", ha="center", va="center",
-            color=MID, fontsize=6.5, zorder=4)
+    ax.text(25.0, 13.1, r"$\tilde{f}$", ha="center", va="center",
+            color=NAVY, fontsize=10.2, fontweight="bold", zorder=4)
+    ax.text(25.0, 10.4, r"$\mathrm{Norm}\circ f$", ha="center", va="center",
+            color=DARK, fontsize=7.1, fontweight="bold", zorder=4)
+    ax.text(25.0, 8.2, "EMA / RMS", ha="center", va="center",
+            color=MID, fontsize=6.4, zorder=4)
 
-    # Feature chips (h, r, s)
+    # Feature chips (h, h_+, h_-)
     _rbox(ax, 29.4, y_top - 1.4, 3.9, 2.8, fc="#dbeafe", ec=NAVY, lw=1.0, pad=0.22, zorder=3)
     ax.text(31.35, y_top + 0.35, r"$h$", ha="center", va="center",
-            color=NAVY, fontsize=9.0, fontweight="bold", zorder=4)
+            color=NAVY, fontsize=9.2, fontweight="bold", zorder=4)
     ax.text(31.35, y_top - 0.72, "live grad", ha="center", va="center",
             color=NAVY, fontsize=5.8, zorder=4)
 
     _rbox(ax, 29.4, y_mid - 1.4, 3.9, 2.8, fc="#dff3f4", ec=TEAL, lw=0.95, ls="--", pad=0.22, zorder=3)
-    ax.text(31.35, y_mid + 0.35, r"$r$", ha="center", va="center",
-            color=TEAL, fontsize=9.0, fontweight="bold", zorder=4)
+    ax.text(31.35, y_mid + 0.35, r"$h_+$", ha="center", va="center",
+            color=TEAL, fontsize=9.2, fontweight="bold", zorder=4)
     ax.text(31.35, y_mid - 0.72, "real (sg)", ha="center", va="center",
             color=TEAL, fontsize=5.8, zorder=4)
 
     _rbox(ax, 29.4, y_bot - 1.4, 3.9, 2.8, fc="#fbe8e0", ec=TERRA, lw=0.95, ls="--", pad=0.22, zorder=3)
-    ax.text(31.35, y_bot + 0.35, r"$s$", ha="center", va="center",
-            color=TERRA, fontsize=9.0, fontweight="bold", zorder=4)
+    ax.text(31.35, y_bot + 0.35, r"$h_-$", ha="center", va="center",
+            color=TERRA, fontsize=9.2, fontweight="bold", zorder=4)
     ax.text(31.35, y_bot - 0.72, "ref. (sg)", ha="center", va="center",
             color=TERRA, fontsize=5.8, zorder=4)
 
@@ -220,9 +220,9 @@ def make_fig1_method():
     _rbox(ax, 1.4, 1.4, 31.9, 3.4, fc="#e6f4f5", ec="#7fb7be", lw=0.85, pad=0.25, zorder=2)
     ax.text(2.2, 3.1, "1-NFE Inference:", ha="left", va="center",
             color=TEAL, fontsize=7.0, fontweight="bold", zorder=3)
-    ax.text(10.6, 3.1,
-            r"$z\sim\mathcal{N}(0,I)\;\longrightarrow\;G_{\theta_{\mathrm{EMA}}}(z,c,t{=}1)$  (no tracker / $f$)",
-            ha="left", va="center", color=DARK, fontsize=6.8, zorder=3)
+    ax.text(10.8, 3.1,
+            r"$z\sim\mathcal{N}(0,I)\;\longrightarrow\;G_{\theta_{\mathrm{EMA}}}(z,c)$   (no tracker / $\tilde{f}$)",
+            ha="left", va="center", color=DARK, fontsize=6.9, zorder=3)
 
     # ==================== STAGE 2: ANALYTIC IMQ TRANSPORT FIELD ====================
     # Upper geometric vector-field inset
@@ -232,7 +232,7 @@ def make_fig1_method():
     ax.text(64.9, 21.7, "linear O(Bd) cost", ha="right", va="center",
             color=TEAL, fontsize=6.9, fontweight="bold", zorder=3)
 
-    # Anchor h, real r, model s points (shifted up slightly for bottom breathing room)
+    # Anchor h, real h_+, model h_- points
     xh, yh = 46.6, 16.3
     xr, yr = 57.0, 19.3
     xs, ys = 39.7, 18.2
@@ -258,14 +258,14 @@ def make_fig1_method():
     # Crisp geometric labels (zero overlap!)
     ax.text(xh - 1.5, yh - 1.05, r"$\mathrm{sg}[h]$", ha="center", va="center",
             color=NAVY, fontsize=7.5, fontweight="bold", zorder=6)
-    ax.text(xr + 1.6, yr + 0.45, r"real $r$", ha="left", va="center",
+    ax.text(xr + 1.5, yr + 0.45, r"real $h_+$", ha="left", va="center",
             color=TEAL, fontsize=7.4, fontweight="bold", zorder=6)
-    ax.text(xs + 0.2, ys + 1.3, r"model $s$", ha="center", va="center",
+    ax.text(xs + 0.2, ys + 1.3, r"model $h_-$", ha="center", va="center",
             color=TERRA, fontsize=7.4, fontweight="bold", zorder=6)
 
-    ax.text(xh + 3.0, yh + 2.35, r"$+b_{\mathrm{IMQ}}(h,r)$", ha="center", va="center",
+    ax.text(xh + 3.0, yh + 2.35, r"$+b_{\mathrm{IMQ}}(h,h_+)$", ha="center", va="center",
             color=TEAL, fontsize=7.0, fontweight="bold", zorder=6)
-    ax.text(xh + 3.0, yh - 2.05, r"$-\lambda\,b_{\mathrm{IMQ}}(h,s)$", ha="center", va="center",
+    ax.text(xh + 3.0, yh - 2.05, r"$-\lambda\,b_{\mathrm{IMQ}}(h,h_-)$", ha="center", va="center",
             color=TERRA, fontsize=7.0, fontweight="bold", zorder=6)
     ax.text(xh + vn_x + 2.1, yh + vn_y + 0.15, r"$\widehat{v}$", ha="center", va="center",
             color=NAVY, fontsize=9.5, fontweight="bold", zorder=6)
@@ -282,13 +282,13 @@ def make_fig1_method():
             r"$b_{\mathrm{IMQ}}(h,y) = \frac{y-h}{d\ell^2}\left(1 + \frac{\|y-h\|^2}{d\ell^2}\right)^{-3/2}$",
             ha="center", va="center", color=DARK, fontsize=8.4, zorder=3)
     ax.text(51.05, 3.05,
-            r"$\widehat{v} = \gamma\!\left(b_{\mathrm{IMQ}}(\mathrm{sg}[h],r) - \lambda\,b_{\mathrm{IMQ}}(\mathrm{sg}[h],s)\right)$",
-            ha="center", va="center", color=NAVY, fontsize=8.1, fontweight="bold", zorder=3)
+            r"$\widehat{v} = \gamma\!\left(b_{\mathrm{IMQ}}(\mathrm{sg}[h],h_+) - \lambda\,b_{\mathrm{IMQ}}(\mathrm{sg}[h],h_-)\right)$",
+            ha="center", va="center", color=NAVY, fontsize=8.0, fontweight="bold", zorder=3)
 
-    # Arrows connecting Stage 1 -> Stage 2
-    _arrow(ax, (33.3, y_top), (36.2, y_top), color=NAVY, ls="--")
-    _arrow(ax, (33.3, y_mid), (36.2, y_mid), color=TEAL, ls="--")
-    _arrow(ax, (33.3, y_bot), (36.2, y_bot), color=TERRA, ls="--")
+    # Arrows connecting Stage 1 -> Stage 2 (stop-grad dashed slate)
+    _arrow(ax, (33.3, y_top), (36.2, y_top), color=SLATE, ls="--")
+    _arrow(ax, (33.3, y_mid), (36.2, y_mid), color=SLATE, ls="--")
+    _arrow(ax, (33.3, y_bot), (36.2, y_bot), color=SLATE, ls="--")
 
     # ==================== STAGE 3: AMORTIZED FIELD SUPERVISION ====================
     # Upper-left: Mixing node v_mix
@@ -306,19 +306,23 @@ def make_fig1_method():
             color=NAVY, fontsize=7.4, fontweight="bold", zorder=4)
     ax.text(91.95, 18.8, r"$h_{\mathrm{tgt}}=\mathrm{sg}[h+\widehat{v}_{\mathrm{mix}}]$",
             ha="center", va="center", color=DARK, fontsize=7.6, zorder=4)
-    ax.text(91.95, 16.4, r"$\mathcal{L}_G=\mathrm{MSE}(h,\,h_{\mathrm{tgt}})$",
-            ha="center", va="center", color=NAVY, fontsize=7.8, fontweight="bold", zorder=4)
+    ax.text(91.95, 16.4, r"$\mathcal{L}_G=\mathrm{NormMSE}(h,\,h_{\mathrm{tgt}})$",
+            ha="center", va="center", color=NAVY, fontsize=7.2, fontweight="bold", zorder=4)
 
-    # Lower-left: Corridor query q
+    # Lower-left: Corridor query q (wired cleanly from detached h, h_+)
     _rbox(ax, 69.9, 7.6, 11.4, 4.4, fc="white", ec=WARM_BD, lw=0.9, pad=0.25, zorder=3)
-    ax.text(75.6, 10.75, "Corridor Query", ha="center", va="center",
+    ax.text(75.6, 10.75, "Tracker Query", ha="center", va="center",
             color=MID, fontsize=6.9, fontweight="bold", zorder=4)
-    ax.text(75.6, 8.85, r"$q=\alpha r+(1\!-\!\alpha)\mathrm{sg}[h]$",
-            ha="center", va="center", color=DARK, fontsize=6.9, zorder=4)
+    ax.text(75.6, 8.85, r"$q=\alpha h_+\!+(1\!-\!\alpha)\mathrm{sg}[h]$",
+            ha="center", va="center", color=DARK, fontsize=6.7, zorder=4)
+
+    # Clean stop-grad stub arrow showing (sg[h], h_+) entering Tracker Query
+    _poly_arrow(ax, [(68.6, 11.5), (68.6, 9.8), (69.8, 9.8)], color=SLATE, lw=0.95, ls="--")
+    ax.text(68.6, 12.15, r"$h_+,h$", ha="center", va="bottom", color=SLATE, fontsize=5.8, zorder=6)
 
     # Lower-right: Trainable Tracker v_psi
     _rbox(ax, 83.2, 7.6, 15.3, 4.4, fc=TERRA, ec="#9a4626", lw=1.0, pad=0.25, zorder=3)
-    ax.text(90.85, 10.6, r"Field Tracker $v_\psi(q,c,t)$", ha="center", va="center",
+    ax.text(90.85, 10.6, r"Field Tracker $v_\psi(q,c)$", ha="center", va="center",
             color="white", fontsize=7.8, fontweight="bold", zorder=4)
     ax.text(90.85, 8.75, "amortizes reference variance", ha="center", va="center",
             color="#fde4d9", fontsize=6.3, zorder=4)
@@ -327,18 +331,18 @@ def make_fig1_method():
     _rbox(ax, 83.2, 1.4, 15.3, 3.8, fc="#fdf1ea", ec=TERRA, lw=1.0, pad=0.25, zorder=3)
     ax.text(90.85, 4.1, "Tracker Loss (updates $\\psi$)", ha="center", va="center",
             color=TERRA, fontsize=6.9, fontweight="bold", zorder=4)
-    ax.text(90.85, 2.35, r"$\mathcal{L}_T=\mathrm{MSE}(v_{\mathrm{trk}},\,\mathrm{sg}[\widehat{v}])$",
-            ha="center", va="center", color=DARK, fontsize=7.5, fontweight="bold", zorder=4)
+    ax.text(90.85, 2.35, r"$\mathcal{L}_T=\mathrm{NormMSE}(v_{\mathrm{trk}},\,\mathrm{sg}[\widehat{v}])$",
+            ha="center", va="center", color=DARK, fontsize=6.9, fontweight="bold", zorder=4)
 
     # Arrows connecting Stage 2 -> Stage 3 (clean split with white-backed v_hat badge)
-    ax.plot([65.8, 67.4], [14.0, 14.0], color=NAVY, lw=1.25, zorder=4)
-    _poly_arrow(ax, [(67.4, 14.0), (67.4, 18.8), (69.8, 18.8)], color=NAVY, lw=1.2)
-    _poly_arrow(ax, [(67.4, 14.0), (67.4, 3.3), (83.1, 3.3)], color=NAVY, lw=1.1, ls="--")
-    ax.text(67.4, 16.4, r"$\widehat{v}$", ha="center", va="center",
+    ax.plot([65.8, 67.2], [14.0, 14.0], color=NAVY, lw=1.25, zorder=4)
+    _poly_arrow(ax, [(67.2, 14.0), (67.2, 18.8), (69.8, 18.8)], color=NAVY, lw=1.2)
+    _poly_arrow(ax, [(67.2, 14.0), (67.2, 3.3), (83.1, 3.3)], color=SLATE, lw=1.1, ls="--")
+    ax.text(67.2, 16.5, r"$\widehat{v}$", ha="center", va="center",
             color=NAVY, fontsize=8.0, fontweight="bold", zorder=6,
             bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=NAVY_BD, lw=0.6))
     ax.text(74.8, 4.3, r"$\mathrm{sg}[\widehat{v}]$  (detached target)", ha="center", va="center",
-            color=NAVY, fontsize=6.7, zorder=4)
+            color=SLATE, fontsize=6.6, zorder=4)
 
     # Arrows inside Stage 3
     _arrow(ax, (83.4, 18.8), (85.3, 18.8), color=NAVY, lw=1.2)
@@ -347,28 +351,29 @@ def make_fig1_method():
     ax.text(93.8, 6.45, r"$v_{\mathrm{trk}}$", ha="center", va="center",
             color=TERRA, fontsize=7.4, fontweight="bold", zorder=4)
 
-    # Upward sg[v_trk] arrow from v_psi into v_mix (label cleanly in pill on horizontal segment)
+    # Upward sg[v_trk] arrow from v_psi into v_mix (stop-grad dashed slate)
     _poly_arrow(ax, [(85.8, 12.0), (85.8, 13.6), (76.65, 13.6), (76.65, 15.1)],
-                color=TERRA, lw=1.15, ls="--")
+                color=SLATE, lw=1.15, ls="--")
     ax.text(81.6, 13.6, r"$\mathrm{sg}[v_{\mathrm{trk}}]$", ha="center", va="center",
-            color=TERRA, fontsize=6.8, fontweight="bold", zorder=6,
+            color=SLATE, fontsize=6.8, fontweight="bold", zorder=6,
             bbox=dict(boxstyle="round,pad=0.14", fc=WARM_BG, ec="none"))
 
     # ==================== UPPER ROUTING CHANNEL (BELOW HEADERS — ZERO CROSSINGS!) ====================
     # 1) Live feature h bus: top of h (31.35, 21.0) -> y=24.6 -> into L_G (89.5, 22.35)
     _poly_arrow(ax, [(31.35, 21.0), (31.35, 24.6), (89.5, 24.6), (89.5, 22.35)],
                 color=NAVY, lw=1.25, ls="-", zorder=5)
-    ax.text(51.05, 24.6, r"Live query feature $h$  (retains gradient through frozen $f$)",
+    ax.text(51.05, 24.6, r"Live query feature $h$  (retains gradient through frozen $\tilde{f}$)",
             ha="center", va="center", color=NAVY, fontsize=7.1, fontweight="bold", zorder=6,
             bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=NAVY_BD, lw=0.65))
 
-    # 2) Backprop gradient bus: top of L_G (94.0, 22.35) -> y=28.0 -> down into G_theta (15.9, 21.45)
+    # 2) Backprop gradient bus: distinct crimson dash-dot line!
+    BACKPROP = "#b42318"
     _poly_arrow(ax, [(94.0, 22.35), (94.0, 28.0), (15.9, 28.0), (15.9, 21.45)],
-                color=TERRA, lw=1.35, ls="--", zorder=5)
+                color=BACKPROP, lw=1.4, ls="-.", zorder=5)
     ax.text(51.05, 28.0,
-            r"Generator gradient $\nabla_\theta \mathcal{L}_G \propto -J_\theta^\top Df(x)^\top \widehat{v}_{\mathrm{mix}}$   (dashed = stop-grad / backprop)",
-            ha="center", va="center", color=TERRA, fontsize=7.1, fontweight="bold", zorder=6,
-            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=WARM_BD, lw=0.65))
+            r"Backprop $\nabla_\theta \mathcal{L}_G \propto -J_\theta^\top D\tilde{f}(x)^\top \widehat{v}_{\mathrm{mix}}$   (dash-dot = backprop,  dashed = stop-grad)",
+            ha="center", va="center", color=BACKPROP, fontsize=6.95, fontweight="bold", zorder=6,
+            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#e4b4b0", lw=0.7))
 
     fig.savefig(OUT / "fig1_method.pdf", bbox_inches="tight", pad_inches=0.04)
     fig.savefig(ASSETS / "fig1_method.png", dpi=260, bbox_inches="tight", pad_inches=0.04)
@@ -421,35 +426,129 @@ def make_fig2_imq_diagnostic():
     plt.close(fig)
 
 
+def _draw_collinear_panel(ax):
+    """Draw crisp vector collinear cancellation vs. distance-decaying pull diagram using (h, h_+, h_-)."""
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 40)
+    ax.axis("off")
+
+    DARK = "#102a43"
+    MID = "#486581"
+    LINE = "#c5d3df"
+
+    # Subtle light card background + center divider
+    _rbox(ax, 0.5, 0.5, 99.0, 39.0, fc="#f9fbfd", ec="#dce6ef", lw=0.8, pad=0.6, zorder=1)
+    ax.plot([50, 50], [8.5, 37.5], color="#d4dfe9", lw=1.0, zorder=2)
+
+    # Panel headers
+    ax.text(25.0, 35.0, "Energy distance", ha="center", va="center",
+            color=NAVY, fontsize=9.2, fontweight="bold", zorder=3)
+    ax.text(75.0, 35.0, "CF matching", ha="center", va="center",
+            color=NAVY, fontsize=9.2, fontweight="bold", zorder=3)
+
+    for ox, is_cf in ((0.0, False), (50.0, True)):
+        x_m, x_p, x_h = ox + 10.5, ox + 22.5, ox + 37.5
+        y_ray = 27.0
+        # Collinear ray + vertical dashed alignment at h
+        ax.plot([ox + 4.5, ox + 45.5], [y_ray, y_ray], color=LINE, lw=1.15, zorder=2)
+        ax.plot([x_h, x_h], [11.0, y_ray], color="#d4dfe9", lw=0.95, ls="--", zorder=2)
+
+        # Reference & query points
+        ax.add_patch(Circle((x_m, y_ray), 1.05, fc="white", ec=TERRA, lw=1.7, zorder=5))
+        ax.add_patch(Circle((x_p, y_ray), 1.05, fc=TEAL, ec="white", lw=0.8, zorder=5))
+        ax.add_patch(Circle((x_h, y_ray), 1.05, fc=NAVY, ec="white", lw=0.8, zorder=5))
+
+        # Point symbols (above ray) and role captions (below ray)
+        ax.text(x_m, y_ray + 3.0, r"$h_-$", ha="center", va="center",
+                color=TERRA, fontsize=9.2, fontweight="bold", zorder=5)
+        ax.text(x_p, y_ray + 3.0, r"$h_+$", ha="center", va="center",
+                color=TEAL, fontsize=9.2, fontweight="bold", zorder=5)
+        ax.text(x_h, y_ray + 3.0, r"$h$", ha="center", va="center",
+                color=NAVY, fontsize=9.2, fontweight="bold", zorder=5)
+
+        ax.text(x_m, y_ray - 3.0, "fake ref.", ha="center", va="center",
+                color=MID, fontsize=7.0, zorder=5)
+        ax.text(x_p, y_ray - 3.0, "real ref.", ha="center", va="center",
+                color=MID, fontsize=7.0, zorder=5)
+        ax.text(x_h, y_ray - 3.0, "query", ha="center", va="center",
+                color=MID, fontsize=7.0, zorder=5)
+
+        # Attraction & repulsion force vectors from query h
+        y_vec = 18.2
+        ax.add_patch(Circle((x_h, y_vec), 0.72, fc=NAVY, ec="white", lw=0.5, zorder=6))
+        _arrow(ax, (x_h, y_vec), (x_h - 11.5, y_vec), color=TEAL, lw=2.0, ms=10.5, zorder=5)
+        if not is_cf:
+            # Equal-length opposite unit vectors -> exact cancellation
+            _arrow(ax, (x_h, y_vec), (x_h + 10.5, y_vec), color=TERRA, lw=2.0, ms=10.5, zorder=5)
+            ax.text(x_h, 13.0, r"$v = 0$", ha="center", va="center",
+                    color=DARK, fontsize=9.4, fontweight="bold", zorder=5)
+            ax.add_patch(Circle((x_h, 10.3), 0.65, fc="white", ec=DARK, lw=1.4, zorder=5))
+        else:
+            # Decaying repulsion (farther h_- -> much weaker repulsion -> net inward pull)
+            _arrow(ax, (x_h, y_vec), (x_h + 3.8, y_vec), color=TERRA, lw=2.0, ms=10.5, zorder=5)
+            ax.text(x_h - 3.8, 13.4, r"$v$ (inward)", ha="center", va="center",
+                    color=DARK, fontsize=8.4, fontweight="bold", zorder=5)
+            _arrow(ax, (x_h, 10.3), (x_h - 8.2, 10.3), color=NAVY, lw=2.1, ms=10.5, zorder=5)
+
+    # Bottom unified legend strip
+    ax.text(19.5, 3.8, r"Attraction toward $h_+$", ha="center", va="center",
+            color=TEAL, fontsize=7.5, fontweight="bold", zorder=4)
+    ax.text(51.5, 3.8, r"Repulsion away from $h_-$", ha="center", va="center",
+            color=TERRA, fontsize=7.5, fontweight="bold", zorder=4)
+    ax.text(83.0, 3.8, r"Net field $v$", ha="center", va="center",
+            color=NAVY, fontsize=7.5, fontweight="bold", zorder=4)
+
+
 def make_fig3_two_moons():
-    """Two-column figure: 1-vs-2-step Two Moons scatter + collinear mechanism + force probe."""
-    im_scatter = load_rgb(ASSETS / "two-moons-1-vs-2-step.png")
-    # Trim only the redundant outer title while keeping column headers intact
-    im_scatter = im_scatter[54:, :, :]
-    im_ray = load_rgb(ASSETS / "two-moons-force-diagram.png")
+    """Two-column figure: 1-vs-2-step Two Moons scatter + vector collinear mechanism + force probe."""
+    raw = load_rgb(ASSETS / "two-moons-1-vs-2-step.png").copy()
+    # Cleanly remove old tiny row labels & dead center whitespace so scatter panels render ~40% larger
+    raw[:1090, :88, :] = 255
+    raw[1090:, :114, :] = 255
+    y0, y1 = 64, 1608
+    left_col = raw[y0:y1, 88:775, :]
+    right_col = raw[y0:y1, 1095:1716, :]
+    gap = np.full((y1 - y0, 34, 3), 255, dtype=np.uint8)
+    left_pad = np.full((y1 - y0, 76, 3), 255, dtype=np.uint8)
+    im_scatter = np.concatenate([left_pad, left_col, gap, right_col], axis=1)
+
+    # Also save standalone crisp collinear diagram for the webpage
+    fig_ray, ax_standalone = plt.subplots(figsize=(6.4, 2.55), dpi=260)
+    plt.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01)
+    _draw_collinear_panel(ax_standalone)
+    fig_ray.savefig(ASSETS / "two-moons-force-diagram.png", dpi=260, bbox_inches="tight", pad_inches=0.03)
+    plt.close(fig_ray)
 
     # Exact matched 32,768-triple force projection along Energy displacement (trained_energy source)
     alphas = np.array([0.0, 0.125, 0.25, 0.5, 0.75, 1.0, 1.25])
     proj_energy = np.array([0.552205, 0.356779, 0.201744, 0.076540, 0.025807, 0.001801, -0.008102])
     proj_sigreg = np.array([0.226194, 0.033849, -0.119707, -0.131307, -0.111808, -0.100271, -0.088188])
 
-    fig = plt.figure(figsize=(10.4, 4.35), dpi=300)
-    outer = gridspec.GridSpec(1, 2, width_ratios=[1.28, 1.0], wspace=0.09,
-                              left=0.01, right=0.98, top=0.94, bottom=0.09)
+    fig = plt.figure(figsize=(10.4, 4.75), dpi=300)
+    outer = gridspec.GridSpec(1, 2, width_ratios=[1.16, 1.0], wspace=0.10,
+                              left=0.01, right=0.985, top=0.94, bottom=0.09)
 
     ax_left = fig.add_subplot(outer[0])
     ax_left.imshow(im_scatter)
     ax_left.axis("off")
+    # Crisp, unified vector row labels (replaces "Single-pair SIGReg" with "Single-pair CF")
+    row_specs = [
+        (346.0 - y0, "Minibatch CF", TEAL),
+        (855.0 - y0, "Single-pair CF", TERRA),
+        (1360.0 - y0, "Energy distance", SLATE),
+    ]
+    for y_pos, label, color in row_specs:
+        ax_left.text(32, y_pos, label, rotation=90, ha="center", va="center",
+                     fontsize=8.2, fontweight="bold", color=color)
     ax_left.set_title("(a) 1-Step vs. 2-Step Euler Sampling (Mixed-Noise EMA Models)",
-                      fontsize=9.3, fontweight="bold", color=NAVY, loc="left", pad=4)
+                      fontsize=9.3, fontweight="bold", color=NAVY, loc="left", pad=5)
 
     right = gridspec.GridSpecFromSubplotSpec(2, 1, subplot_spec=outer[1],
-                                             height_ratios=[0.88, 1.12], hspace=0.28)
+                                             height_ratios=[0.96, 1.04], hspace=0.30)
     ax_rt = fig.add_subplot(right[0])
-    ax_rt.imshow(im_ray)
-    ax_rt.axis("off")
+    _draw_collinear_panel(ax_rt)
     ax_rt.set_title("(b) Collinear Cancellation vs. Distance-Decaying Pull",
-                    fontsize=9.2, fontweight="bold", color=NAVY, loc="left", pad=4)
+                    fontsize=9.2, fontweight="bold", color=NAVY, loc="left", pad=5)
 
     ax_rb = fig.add_subplot(right[1])
     ax_rb.axhline(0.0, color="#667788", lw=0.85, ls="--")
@@ -458,11 +557,11 @@ def make_fig3_two_moons():
     ax_rb.fill_between(alphas, 0, proj_sigreg, where=(proj_sigreg < 0), color=TEAL, alpha=0.10)
     ax_rb.fill_between(alphas, 0, proj_energy, where=(proj_energy > 0), color=TERRA, alpha=0.08)
 
-    ax_rb.annotate("+0.077 (outward)", xy=(0.5, 0.0765), xytext=(0.58, 0.24),
-                   fontsize=7.6, color=NAVY, fontweight="bold",
+    ax_rb.annotate("+0.077 (outward)", xy=(0.5, 0.0765), xytext=(0.58, 0.25),
+                   fontsize=7.8, color=NAVY, fontweight="bold",
                    arrowprops=dict(arrowstyle="->", color=SLATE, lw=0.9))
     ax_rb.annotate("−0.131 (inward)", xy=(0.5, -0.1313), xytext=(0.64, -0.22),
-                   fontsize=7.6, color=TEAL, fontweight="bold",
+                   fontsize=7.8, color=TEAL, fontweight="bold",
                    arrowprops=dict(arrowstyle="->", color=TEAL, lw=0.9))
 
     ax_rb.set_title(r"(c) Matched 32,768-Triple Force Probe ($\sigma=0.7$ Branch)",
@@ -472,7 +571,7 @@ def make_fig3_two_moons():
     ax_rb.set_xlim(-0.04, 1.29)
     ax_rb.set_ylim(-0.26, 0.62)
     ax_rb.grid(True, color=LIGHT, lw=0.6)
-    ax_rb.legend(frameon=True, facecolor="white", edgecolor="#d0dbe4", loc="upper right", fontsize=7.6)
+    ax_rb.legend(frameon=True, facecolor="white", edgecolor="#d0dbe4", loc="upper right", fontsize=7.7)
     ax_rb.spines["top"].set_visible(False)
     ax_rb.spines["right"].set_visible(False)
 
@@ -529,7 +628,7 @@ def make_fig4_mnist(gray_json_path=None):
             ax_g.text(x, yd + 2.2, f"{yd:.1f}", ha="center", va="bottom", fontsize=7.2, color=TERRA)
             ax_g.text(x, ya - 3.6, f"{ya:.1f}", ha="center", va="top", fontsize=7.2, color=TEAL, fontweight="bold")
         ax_g.set_ylim(0, max(gray_d) * 1.18)
-    ax_g.axhline(1.475, color="#8fa0b0", lw=0.9, ls=":", label="Real train vs. test (1.47)")
+    ax_g.axhline(1.475, color="#8fa0b0", lw=0.9, ls=":", label="Real train vs. test (1.48)")
     ax_g.set_title("Grayscale FID-10K vs. Training Updates", fontsize=9.0, fontweight="bold", color=NAVY, loc="left")
     ax_g.set_xlabel("Optimizer updates (thousands)")
     ax_g.set_ylabel(r"FID-10K $\downarrow$ (grayscale)")
@@ -542,9 +641,13 @@ def make_fig4_mnist(gray_json_path=None):
     ax_r.plot(steps / 1000.0, rgb_e, "-o", color=SLATE, lw=1.8, ms=4.8, label="TBSM / Energy (tracker)")
     ax_r.plot(steps / 1000.0, rgb_a, "-s", color=TEAL, lw=2.0, ms=5.0, label="Amortized IMQ (tracker)")
     ax_r.plot(steps / 1000.0, rgb_d, "--^", color=TERRA, lw=1.8, ms=4.8, label="Direct IMQ (no tracker)")
-    for x, ya, yd in zip(steps / 1000.0, rgb_a, rgb_d):
+    for idx, (x, ya, yd) in enumerate(zip(steps / 1000.0, rgb_a, rgb_d)):
         ax_r.text(x, yd + 2.5, f"{yd:.1f}", ha="center", va="bottom", fontsize=7.2, color=TERRA)
-        ax_r.text(x, ya - 4.2, f"{ya:.1f}", ha="center", va="top", fontsize=7.2, color=TEAL, fontweight="bold")
+        if idx == 0:
+            # At 5k, Amortized IMQ (31.9) sits above TBSM (27.9); place label above to prevent line overlap
+            ax_r.text(x, ya + 2.8, f"{ya:.1f}", ha="center", va="bottom", fontsize=7.2, color=TEAL, fontweight="bold")
+        else:
+            ax_r.text(x, ya - 4.2, f"{ya:.1f}", ha="center", va="top", fontsize=7.2, color=TEAL, fontweight="bold")
     ax_r.set_ylim(0, 95)
     ax_r.set_title("Raw RGB FID-10K (Chroma-Sensitivity Diagnostic)", fontsize=9.0, fontweight="bold", color=NAVY, loc="left")
     ax_r.set_xlabel("Optimizer updates (thousands)")
