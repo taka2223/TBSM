@@ -24,7 +24,7 @@
   <img src="./docs/assets/fig1_method.png" width="100%" alt="Overview of characteristic-function distribution matching, closed-form IMQ kernel approximation, and conditional field amortization.">
 </p>
 
-<p align="center"><sub><strong>Overview.</strong> <strong>Stage 1:</strong> Trainable generator <em>G<sub>&theta;</sub></em> produces live query features <em>h</em> while real data and an independent detached pass supply positive and negative references <em>(h<sub>+</sub>, h<sub>&minus;</sub>)</em> via frozen normalized encoder <em>f&#771; = Norm &circ; f</em>. <strong>Stage 2:</strong> Exact radial integration and spherical asymptotics yield the closed-form, distance-decaying IMQ pair force in <em>O(Bd)</em>. <strong>Stage 3:</strong> Conditional tracker <em>v<sub>&psi;</sub></em> amortizes reference variance into detached targets <em>h<sub>tgt</sub></em>, while inference runs <em>G<sub>&theta;<sub>EMA</sub></sub></em> alone in 1-NFE.</sub></p>
+<p align="center"><sub><strong>Overview.</strong> <strong>Stage 1:</strong> Trainable generator <em>G<sub>&theta;</sub></em> produces live query features <em>h</em> while real data and an independent detached pass supply positive and negative references <em>(h<sub>+</sub>, h<sub>&minus;</sub>)</em> via frozen encoder <em>f</em>. <strong>Stage 2:</strong> Integrating frequencies analytically replaces noisy frequency draws with the closed-form, distance-decaying IMQ pair force in <em>O(Bd)</em>. <strong>Stage 3:</strong> Field tracker <em>v<sub>&psi;</sub>(h)</em> amortizes reference variance into detached targets <em>h<sub>tgt</sub></em>, while inference runs <em>G<sub>&theta;<sub>EMA</sub></sub></em> alone in 1-NFE.</sub></p>
 
 ---
 

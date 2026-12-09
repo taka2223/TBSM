@@ -73,7 +73,7 @@
         </p>
         <figure>
           <img class="zoomable" src="assets/fig1_method.png" alt="Unified three-stage pipeline diagram: Three-Branch Encoding, Analytic IMQ Transport Field, and Amortized Field Supervision">
-          <figcaption><strong>Figure 1. Method overview.</strong> <strong>Stage 1:</strong> Trainable generator <em>G<sub>&theta;</sub></em> produces live query features <em>h</em> while real data and an independent detached pass of <em>G<sub>&theta;</sub></em> supply positive and negative references <em>(h<sub>+</sub>, h<sub>&minus;</sub>)</em> through frozen normalized encoder <em>f&#771; = Norm &circ; f</em>. <strong>Stage 2:</strong> Exact radial integration and spherical asymptotics replace frequency sampling with the closed-form, distance-decaying IMQ pair force <em>v&#770;</em> in <em>O(Bd)</em>. <strong>Stage 3:</strong> Conditional tracker <em>v<sub>&psi;</sub></em> amortizes single-pair reference variance across minibatches to form detached targets <em>h<sub>tgt</sub></em>, while inference executes <em>G<sub>&theta;<sub>EMA</sub></sub></em> alone in 1-NFE. <em>Click any figure to enlarge.</em></figcaption>
+          <figcaption><strong>Figure 1. Method overview</strong> (omitting class conditioning and mixing weights for clarity). <strong>Stage 1:</strong> Trainable generator <em>G<sub>&theta;</sub></em> produces live query features <em>h</em> while real data and an independent detached pass of <em>G<sub>&theta;</sub></em> supply positive and negative references <em>(h<sub>+</sub>, h<sub>&minus;</sub>)</em> through frozen encoder <em>f</em>. <strong>Stage 2:</strong> Integrating frequencies analytically replaces noisy frequency draws with the closed-form, distance-decaying IMQ pair force <em>v&#770;</em> in <em>O(Bd)</em>. <strong>Stage 3:</strong> Field tracker <em>v<sub>&psi;</sub>(h)</em> amortizes single-pair reference variance into detached targets <em>h<sub>tgt</sub></em>, while inference executes <em>G<sub>&theta;<sub>EMA</sub></sub></em> alone in 1-NFE. <em>Click any figure to enlarge.</em></figcaption>
         </figure>
       </div>
     </section>
@@ -192,9 +192,9 @@
             <tbody>
               <tr><td>Real vs. Real Baseline</td><td>&mdash;</td><td class="num">0.0240</td><td class="num">0.2%</td><td class="num">0.02%</td></tr>
               <tr><td>Pretrained EDM Teacher (32-step Heun)</td><td>63-NFE</td><td class="num">0.0210</td><td class="num">1.1%</td><td class="num">&mdash;</td></tr>
-              <tr><td>Warm-start Pure-Noise: Minibatch CF (30k / 50k)</td><td>1-step</td><td class="num best">0.0214 / 0.0219</td><td class="num best">8.5% / 8.3%</td><td class="num">3.9%</td></tr>
-              <tr><td>Warm-start Pure-Noise: Single-pair CF (30k / 50k)</td><td>1-step</td><td class="num">0.0254 / 0.0240</td><td class="num">12.4% / 12.1%</td><td class="num">5.5%</td></tr>
-              <tr><td>Warm-start Pure-Noise: Energy Distance (30k / 50k)</td><td>1-step</td><td class="num">0.0254 / 0.0271</td><td class="num">14.3% / 13.7%</td><td class="num">5.7%</td></tr>
+              <tr><td>Warm-start Pure-Noise: Minibatch CF (50k)</td><td>1-step</td><td class="num best">0.0219</td><td class="num best">8.3%</td><td class="num best">3.9%</td></tr>
+              <tr><td>Warm-start Pure-Noise: Single-pair CF (50k)</td><td>1-step</td><td class="num">0.0240</td><td class="num">12.1%</td><td class="num">5.5%</td></tr>
+              <tr><td>Warm-start Pure-Noise: Energy Distance (50k)</td><td>1-step</td><td class="num">0.0271</td><td class="num">13.7%</td><td class="num">5.7%</td></tr>
               <tr class="highlight-row"><td><strong>Mixed-Noise EMA: Minibatch CF</strong></td><td>1-step &rarr; <strong>2-step</strong></td><td class="num">0.0225 &rarr; <strong>0.1064</strong></td><td class="num">10.2% &rarr; <span class="best">3.8%</span></td><td class="num">4.5% &rarr; <strong>1.1%</strong></td></tr>
               <tr class="highlight-row"><td><strong>Mixed-Noise EMA: Single-pair CF</strong></td><td>1-step &rarr; <strong>2-step</strong></td><td class="num">0.0285 &rarr; 0.1167</td><td class="num">15.8% &rarr; <span class="best">5.1%</span></td><td class="num">6.6% &rarr; 1.5%</td></tr>
               <tr><td>Mixed-Noise EMA: Energy Distance</td><td>1-step &rarr; 2-step</td><td class="num">0.0356 &rarr; <span class="warn">1.2224</span></td><td class="num">16.9% &rarr; <span class="warn">94.1%</span></td><td class="num">5.8% &rarr; 0.6%</td></tr>
@@ -308,7 +308,7 @@
     <!-- ImageNet-256 -->
     <section class="block" id="imagenet">
       <div class="container">
-        <h2>ImageNet-256: Large-Scale Verification</h2>
+        <h2>ImageNet-256: Analytic IMQ Verification</h2>
         <p class="lead">
           In Stable Diffusion VAE latent space with pretrained SiT-L/2, frozen SigLIP2-B/16-256 features (<em>d = 196,608</em>), and tracker amortization (<em>&rho; = 0.9</em> in both arms), Analytic IMQ matches Energy-distance TBSM at 100,000 updates with zero frequency-sampling overhead.
         </p>
