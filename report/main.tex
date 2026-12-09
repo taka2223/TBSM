@@ -228,29 +228,30 @@ where $\rho=0$ recovers \textbf{Direct IMQ} and $\rho\in\{0.8, 0.9\}$ yields \te
 \label{alg:train}
 \footnotesize
 \begin{algorithmic}[1]
-\Require $G_\theta$, optional tracker $v_\psi$ ($\rho>0$), frozen encoder $f$, $(\lambda, \rho, \ell, \gamma)$, timestep set $\mathcal{T}$.
-\State Initialize real feature moments $(\mu, \mu_2)$ on first batch.
+\Require Generator $G_\theta$, optional tracker $v_\psi$ ($\rho > 0$), frozen encoder $f$, hyperparameters $(\lambda, \rho, \ell, \gamma)$, timestep set $\mathcal{T}$.
 \For{step $= 1, \dots, T$}
-  \State Sample $(x_{\mathrm{real}}, c)\sim Q$, $t\sim\mathcal{T}$, independent noise $z, z'\sim\mathcal{N}(0,I)$.
-  \State $x_t = (1-t)x_{\mathrm{real}} + tz$; projectile $x = G_\theta(x_t, c, t)$ (with grad).
-  \State Repulsion reference $x' = \sg[G_\theta(z', c, t{=}1)]$ (eval mode).
-  \State Features $(r, h, s) = \mathcal{N}(f(x_{\mathrm{real}}), f(x), f(x'))$; detach $r, s$.
-  \State $\widehat{v} = \gamma\bigl(b_{\mathrm{IMQ}}(\sg[h], r) - \lambda\,b_{\mathrm{IMQ}}(\sg[h], s)\bigr)$ via Eq.~\eqref{eq:imq_b}.
+  \State Sample $(x_{\mathrm{real}}, c) \sim Q$, $t \sim \mathcal{T}$, and independent $z, z' \sim \mathcal{N}(0, I)$.
+  \State $x_t = (1-t)x_{\mathrm{real}} + t z$, \; $x = G_\theta(x_t, c, t)$, \; $x' = G_\theta(z', c, 1)$.
+  \State $(r, h, s) = \mathcal{N}\bigl(f(x_{\mathrm{real}}),\, f(x),\, f(x')\bigr)$.
+  \State Compute $\widehat{v} = \gamma\bigl(b_{\mathrm{IMQ}}(h, r) - \lambda\,b_{\mathrm{IMQ}}(h, s)\bigr)$ via Eq.~\eqref{eq:imq_b}.
   \If{$\rho > 0$}
-    \State $\alpha\sim\operatorname{Unif}(0,1-\lambda)$; $q = \alpha r + (1-\alpha)\sg[h]$; $v_{\mathrm{trk}} = v_\psi(q,c,t)$.
-    \State $\widehat{v}_{\mathrm{mix}} = (1-\rho)\widehat{v} + \rho\,\sg[v_{\mathrm{trk}}]$; $\ell_T = \operatorname{MSE}(v_{\mathrm{trk}}, \sg[\widehat{v}])$.
-    \State Update $\psi$ on $\ell_T / \sg[\max(\ell_T, 10^{-8})]$.
-  \Else\ $\widehat{v}_{\mathrm{mix}} = \widehat{v}$.
+    \State Sample $\alpha \sim \operatorname{Unif}(0, 1-\lambda)$; \quad $q = \alpha r + (1-\alpha)h$.
+    \State $v_{\mathrm{trk}} = v_\psi(\sg[q], c, t)$; \quad $\widehat{v}_{\mathrm{mix}} = (1-\rho)\widehat{v} + \rho\,\sg[v_{\mathrm{trk}}]$.
+    \State Update $\psi$ on tracker loss $\mathcal{L}_T = \|v_{\mathrm{trk}} - \sg[\widehat{v}]\|_2^2$.
+  \Else
+    \State $\widehat{v}_{\mathrm{mix}} = \widehat{v}$.
   \EndIf
-  \State $h_{\mathrm{tgt}} = \sg[h + \widehat{v}_{\mathrm{mix}}]$; $\ell_G = \operatorname{MSE}(h, h_{\mathrm{tgt}})$.
-  \State Update $\theta$ on $\ell_G / \sg[\max(\ell_G, 10^{-8})]$; update $\theta_{\mathrm{EMA}}$.
+  \State Set $h_{\mathrm{tgt}} = \sg[h + \widehat{v}_{\mathrm{mix}}]$ and update $\theta$ on $\mathcal{L}_G = \|h - h_{\mathrm{tgt}}\|_2^2$.
+  \State Update EMA generator weights $\theta_{\mathrm{EMA}}$.
 \EndFor
-\State \textbf{1-NFE Inference:} $z\sim\mathcal{N}(0,I)\mapsto G_{\theta_{\mathrm{EMA}}}(z, c, t{=}1)$.
+\State \textbf{1-NFE Inference:} $z \sim \mathcal{N}(0, I) \mapsto G_{\theta_{\mathrm{EMA}}}(z, c, 1)$.
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Implementation details: feature normalization, RMS calibration, and optimization.}
-For image domains, a frozen eval-mode encoder $f$ (ResNet-18~\cite{resnet} on MNIST; SigLIP2-B/16-256~\cite{siglip2} on ImageNet) maps inputs to feature tokens $h = \mathcal{N}(f(x))\in\R^{N\times C}$. Normalization $\mathcal{N}$ maintains real per-channel EMA mean $\mu$ and second moment $\mu_2$ ($\beta=0.999$), standardizes all three branches $(r,h,s)$ by $\sqrt{\max(\mu_2-\mu^2, 10^{-5})}$, and applies token-wise RMS scaling $\tilde{u}\mapsto\sqrt{C}\,\tilde{u}/\|\tilde{u}\|_2$. Because the $(d\ell^2)^{-1}$ prefactor scales raw IMQ forces to $O(10^{-5})$ at high $d=NC$, we calibrate a single constant scale $\gamma = \operatorname{RMS}(v_{\mathrm{Energy}})/\operatorname{RMS}(v_{\mathrm{IMQ}})$ once at initialization on fixed triplets ($\gamma=76{,}428.5$ on MNIST; $\gamma=43{,}052.1$ on ImageNet) so all kernels share identical learning rates. When $\lambda\le 1$, the tracker evaluates the corridor point $q = \alpha r + (1-\alpha)\sg[h]$, $\alpha\sim\operatorname{Unif}(0,1-\lambda)$ ($q=\sg[h]$ for $\lambda=1$). Setting $h_{\mathrm{tgt}} = \sg[h + \widehat{v}_{\mathrm{mix}}]$, we minimize self-normalized MSE $\ell_G / \sg[\max(\ell_G, 10^{-8})]$ with $\ell_G = \frac{1}{NC}\|h - h_{\mathrm{tgt}}\|_2^2$, backpropagating through frozen $f$ into $G_\theta$ ($\nabla_\theta \ell_G \propto -J_\theta^\top Df(x)^\top \widehat{v}_{\mathrm{mix}}$). Separate AdamW optimizers update $G_\theta$ and $v_\psi$ (Algorithm~\ref{alg:train}); 1-NFE inference executes $G_{\theta_{\mathrm{EMA}}}$ alone (plus VAE decoding in latent setups).
+\paragraph{Feature space and training objective.}
+For image synthesis, we apply the transport field in the normalized representation space of a frozen pretrained encoder $f$ (ResNet-18~\cite{resnet} on MNIST; SigLIP2-B/16-256~\cite{siglip2} on ImageNet). Following TBSM~\cite{tbsm}, all three branches $(r, h, s)$ are standardized using running EMA feature statistics of real data, followed by token-wise RMS normalization. Because the $(d\ell^2)^{-1}$ factor shrinks raw IMQ forces in high dimensions, we calibrate a single constant multiplier $\gamma = \operatorname{RMS}(v_{\mathrm{Energy}})/\operatorname{RMS}(v_{\mathrm{IMQ}})$ once at initialization so that IMQ and Energy fields share identical step scales and learning rates.
+
+Given the mixed field $\widehat{v}_{\mathrm{mix}}$, we form the detached target $h_{\mathrm{tgt}} = \sg[h + \widehat{v}_{\mathrm{mix}}]$ and update $G_\theta$ using self-normalized MSE between $h$ and $h_{\mathrm{tgt}}$, backpropagating through frozen $f$ into $G_\theta$ so the update aligns with $-J_\theta^\top Df(x)^\top \widehat{v}_{\mathrm{mix}}$. When $\lambda < 1$, the tracker is queried along the corridor $q = \alpha r + (1-\alpha)h$ with $\alpha \sim \operatorname{Unif}(0, 1-\lambda)$ (reducing to $q = h$ at $\lambda = 1$). Both $G_\theta$ and $v_\psi$ use separate AdamW optimizers (Algorithm~\ref{alg:train}); at inference, $G_{\theta_{\mathrm{EMA}}}$ generates samples directly in a single forward pass without the tracker or encoder.
 
 %%%%%%%%% 4. EXPERIMENTS & RESULTS
 \section{Experiments and Results}
