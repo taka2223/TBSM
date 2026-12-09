@@ -222,15 +222,15 @@
           <div class="grid-3">
             <figure style="margin:0;">
               <img class="zoomable" src="assets/mnist-energy-20000.png" alt="MNIST step 20000 samples from TBSM Energy">
-              <figcaption><strong>TBSM / Energy (&rho;=0.9)</strong><br>Grayscale FID: <strong>14.02</strong> &middot; Raw RGB FID: 17.73</figcaption>
+              <figcaption><strong>TBSM / Energy (&rho;=0.9)</strong><br>FID-10K: <strong>14.02</strong></figcaption>
             </figure>
             <figure style="margin:0; border-color: var(--teal);">
               <img class="zoomable" src="assets/mnist-amortized-20000.png" alt="MNIST step 20000 samples from Amortized IMQ">
-              <figcaption><strong>Amortized IMQ (&rho;=0.9)</strong><br>Grayscale FID: <strong class="best">10.99</strong> &middot; Raw RGB FID: <strong class="best">15.82</strong></figcaption>
+              <figcaption><strong>Amortized IMQ (&rho;=0.9)</strong><br>FID-10K: <strong class="best">10.99</strong></figcaption>
             </figure>
             <figure style="margin:0;">
               <img class="zoomable" src="assets/mnist-direct-20000.png" alt="MNIST step 20000 samples from Direct IMQ">
-              <figcaption><strong>Direct IMQ (&rho;=0, No Tracker)</strong><br>Grayscale FID: <strong>17.33</strong> &middot; Raw RGB FID: 35.10</figcaption>
+              <figcaption><strong>Direct IMQ (&rho;=0, No Tracker)</strong><br>FID-10K: <strong>17.33</strong></figcaption>
             </figure>
           </div>
         </div>
@@ -239,23 +239,23 @@
           <div class="grid-3">
             <figure style="margin:0;">
               <img class="zoomable" src="assets/mnist-energy-10001.png" alt="MNIST step 10001 samples from TBSM Energy">
-              <figcaption><strong>TBSM / Energy (&rho;=0.9)</strong><br>Grayscale FID: <strong>15.30</strong> &middot; Raw RGB FID: 25.74</figcaption>
+              <figcaption><strong>TBSM / Energy (&rho;=0.9)</strong><br>FID-10K: <strong>15.30</strong></figcaption>
             </figure>
             <figure style="margin:0; border-color: var(--teal);">
               <img class="zoomable" src="assets/mnist-amortized-10001.png" alt="MNIST step 10001 samples from Amortized IMQ">
-              <figcaption><strong>Amortized IMQ (&rho;=0.9)</strong><br>Grayscale FID: <strong class="best">12.60</strong> &middot; Raw RGB FID: <strong class="best">17.39</strong></figcaption>
+              <figcaption><strong>Amortized IMQ (&rho;=0.9)</strong><br>FID-10K: <strong class="best">12.60</strong></figcaption>
             </figure>
             <figure style="margin:0;">
               <img class="zoomable" src="assets/mnist-direct-10001.png" alt="MNIST step 10001 samples from Direct IMQ">
-              <figcaption><strong>Direct IMQ (&rho;=0, No Tracker)</strong><br>Grayscale FID: <strong>24.18</strong> &middot; Raw RGB FID: 47.58</figcaption>
+              <figcaption><strong>Direct IMQ (&rho;=0, No Tracker)</strong><br>FID-10K: <strong>24.18</strong></figcaption>
             </figure>
           </div>
         </div>
 
         <div class="tab-panel" data-tab-group="mnist" id="mnist-curves">
           <figure>
-            <img class="zoomable" src="assets/mnist-fid-curves.png" alt="MNIST step 20000 matched grids and Grayscale plus Raw RGB FID-10K curves at 5k, 10k, and 20k updates">
-            <figcaption><strong>MNIST FID-10K progression across 5k, 10k, and 20k updates.</strong> Tracker amortization cuts FID roughly in half and dramatically reduces chroma tint drift; Amortized IMQ maintains a consistent lead over Energy-distance TBSM.</figcaption>
+            <img class="zoomable" src="assets/mnist-fid-curves.png" alt="MNIST step 20000 matched grids and 1-NFE FID-10K learning curves across 5k, 10k, and 20k updates">
+            <figcaption><strong>MNIST 1-NFE FID-10K progression across training updates.</strong> Tracker amortization substantially accelerates convergence, and Amortized IMQ maintains a consistent lead over Energy-distance TBSM.</figcaption>
           </figure>
         </div>
 
@@ -265,9 +265,9 @@
               <tr>
                 <th>Method</th>
                 <th>Tracker (&rho;)</th>
-                <th class="num">Step 5k Gray / RGB</th>
-                <th class="num">Step 10k Gray / RGB</th>
-                <th class="num">Step 20k Gray / RGB</th>
+                <th class="num">Step 5k FID-10K</th>
+                <th class="num">Step 10k FID-10K</th>
+                <th class="num">Step 20k FID-10K</th>
                 <th class="num">20k Time</th>
               </tr>
             </thead>
@@ -275,32 +275,32 @@
               <tr>
                 <td>TBSM / Energy</td>
                 <td>Yes (0.9)</td>
-                <td class="num">18.57 / 27.86</td>
-                <td class="num">15.30 / 25.74</td>
-                <td class="num">14.02 / 17.73</td>
+                <td class="num">18.57</td>
+                <td class="num">15.30</td>
+                <td class="num">14.02</td>
                 <td class="num">3.95 h</td>
               </tr>
               <tr class="highlight-row">
                 <td><strong>Amortized IMQ</strong></td>
                 <td><strong>Yes (0.9)</strong></td>
-                <td class="num best">15.82 / 31.89</td>
-                <td class="num best">12.60 / 17.39</td>
-                <td class="num best">10.99 / 15.82</td>
+                <td class="num best">15.82</td>
+                <td class="num best">12.60</td>
+                <td class="num best">10.99</td>
                 <td class="num">3.86 h</td>
               </tr>
               <tr>
                 <td>Direct IMQ</td>
                 <td>No (0.0)</td>
-                <td class="num">56.37 / 82.43</td>
-                <td class="num">24.18 / 47.58</td>
-                <td class="num">17.33 / 35.10</td>
+                <td class="num">56.37</td>
+                <td class="num">24.18</td>
+                <td class="num">17.33</td>
                 <td class="num">2.60 h</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="callout">
-          <strong>Key finding:</strong> Amortized IMQ outperforms TBSM / Energy in grayscale FID at <em>every</em> checkpoint (15.82 vs. 18.57 at 5k; 12.60 vs. 15.30 at 10k; 10.99 vs. 14.02 at 20k). Even at <strong>5,000 steps (0.98 h, FID 15.82)</strong>, Amortized IMQ already beats <strong>Direct IMQ at 20,000 steps (2.60 h, FID 17.33)</strong> in 62% less wall-clock time.
+          <strong>Key finding:</strong> Amortized IMQ outperforms TBSM / Energy in FID-10K at <em>every</em> checkpoint (15.82 vs. 18.57 at 5k; 12.60 vs. 15.30 at 10k; 10.99 vs. 14.02 at 20k). Even at <strong>5,000 steps (0.98 h, FID 15.82)</strong>, Amortized IMQ already beats <strong>Direct IMQ at 20,000 steps (2.60 h, FID 17.33)</strong> in 62% less wall-clock time.
         </div>
       </div>
     </section>

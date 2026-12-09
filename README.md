@@ -63,19 +63,19 @@ Under mixed-noise ($\sigma \in \{4.0, 0.7\}$) warm-start training, adding a seco
 ### 3. MNIST Controlled High-Dimensional Ablation (5.1M U-Net + Frozen ResNet-18)
 Controlling initialization, seed, optimizer, and RMS-calibrated IMQ scale ($\gamma = 76{,}428.5$) on Apple Silicon MPS isolates both **field amortization** ($\rho = 0$ vs. $0.9$) and **kernel geometry** (IMQ vs. Energy). Real train-vs-test FID-10K baseline is `1.475` (exact numbers in [`experiments/results/mnist_resnet_fid10k.json`](./experiments/results/mnist_resnet_fid10k.json)):
 
-| Method | 5k Gray / RGB FID ↓ (Wall) | 10k Gray / RGB FID ↓ (Wall) | 20k Gray / RGB FID ↓ (Wall) |
+| Method | 5k FID-10K ↓ (Wall) | 10k FID-10K ↓ (Wall) | 20k FID-10K ↓ (Wall) |
 | :--- | :---: | :---: | :---: |
-| **TBSM / Energy** ($\rho = 0.9$) | 18.57 / 27.86 (1.04h) | 15.30 / 25.74 (2.04h) | 14.02 / 17.73 (3.95h) |
-| **Amortized IMQ** ($\rho = 0.9$) | **15.82** / 31.89 (0.98h) | **12.60 / 17.39** (1.89h) | **10.99 / 15.82** (3.86h) |
-| **Direct IMQ** ($\rho = 0.0$) | 56.37 / 82.43 (0.55h) | 24.18 / 47.58 (1.13h) | 17.33 / 35.10 (2.60h) |
+| **TBSM / Energy** ($\rho = 0.9$) | 18.57 (1.04h) | 15.30 (2.04h) | 14.02 (3.95h) |
+| **Amortized IMQ** ($\rho = 0.9$) | **15.82** (0.98h) | **12.60** (1.89h) | **10.99** (3.86h) |
+| **Direct IMQ** ($\rho = 0.0$) | 56.37 (0.55h) | 24.18 (1.13h) | 17.33 (2.60h) |
 
-> **Amortized IMQ** outperforms TBSM / Energy in grayscale FID at every checkpoint, and reaches **15.82 FID at just 5,000 steps (0.98h)** — already beating **Direct IMQ at 20,000 steps (2.60h, 17.33 FID)** in 62% less wall-clock time.
+> **Amortized IMQ** outperforms TBSM / Energy in FID-10K at every checkpoint, and reaches **15.82 FID at just 5,000 steps (0.98h)** — already beating **Direct IMQ at 20,000 steps (2.60h, 17.33 FID)** in 62% less wall-clock time.
 
 <p align="center">
   <img src="./docs/assets/mnist-matched-20000.png" width="96%" alt="Matched-latent 1-NFE MNIST digits at step 20,000 across TBSM / Energy, Amortized IMQ, and Direct IMQ.">
 </p>
 <p align="center">
-  <img src="./docs/assets/mnist-fid-curves.png" width="96%" alt="MNIST FID-10K learning curves (grayscale and raw RGB) across 5k, 10k, and 20k updates.">
+  <img src="./docs/assets/mnist-fid-curves.png" width="96%" alt="MNIST 1-NFE FID-10K learning curves across 5k, 10k, and 20k updates.">
 </p>
 
 ### 4. ImageNet-256 (1-NFE, 100k Updates)

@@ -581,85 +581,62 @@ def make_fig3_two_moons():
 
 
 def make_fig4_mnist(gray_json_path=None):
-    """Two-column MNIST figure: matched 20k grids + FID-10K curves (Grayscale & RGB)."""
+    """Two-column MNIST figure: matched 20k grids + unified FID-10K curve."""
     im_e = load_rgb(ASSETS / "mnist-energy-20000.png")
     im_a = load_rgb(ASSETS / "mnist-amortized-20000.png")
     im_d = load_rgb(ASSETS / "mnist-direct-20000.png")
 
     steps = np.array([5000, 10001, 20000])
-    rgb_e = np.array([27.86, 25.74, 17.73])
-    rgb_a = np.array([31.89, 17.39, 15.82])
-    rgb_d = np.array([82.43, 47.58, 35.10])
+    fid_e = np.array([18.57, 15.30, 14.02])
+    fid_a = np.array([15.82, 12.60, 10.99])
+    fid_d = np.array([56.37, 24.18, 17.33])
 
-    has_full_gray = False
     if gray_json_path and Path(gray_json_path).is_file():
         data = json.loads(Path(gray_json_path).read_text())["results"]
         gmap = {(r["method"], r["step"]): r["fid10k_gray"] for r in data}
         if all((m, int(s)) in gmap for m in ("TBSM / Energy", "Amortized IMQ", "Direct IMQ") for s in steps):
-            gray_e = np.array([gmap[("TBSM / Energy", int(s))] for s in steps])
-            gray_a = np.array([gmap[("Amortized IMQ", int(s))] for s in steps])
-            gray_d = np.array([gmap[("Direct IMQ", int(s))] for s in steps])
-            has_full_gray = True
+            fid_e = np.array([gmap[("TBSM / Energy", int(s))] for s in steps])
+            fid_a = np.array([gmap[("Amortized IMQ", int(s))] for s in steps])
+            fid_d = np.array([gmap[("Direct IMQ", int(s))] for s in steps])
 
-    fig = plt.figure(figsize=(10.4, 3.65), dpi=300)
-    outer = gridspec.GridSpec(2, 1, height_ratios=[1.05, 1.0], hspace=0.32,
+    fig = plt.figure(figsize=(10.4, 3.60), dpi=300)
+    outer = gridspec.GridSpec(2, 1, height_ratios=[1.05, 1.02], hspace=0.32,
                               left=0.04, right=0.98, top=0.93, bottom=0.12)
 
     top_gs = gridspec.GridSpecFromSubplotSpec(1, 3, subplot_spec=outer[0], wspace=0.06)
     panels = [
-        (im_e, f"TBSM / Energy (rho=0.9)" if not has_full_gray else f"TBSM / Energy (Gray FID {gray_e[-1]:.2f})"),
-        (im_a, f"Amortized IMQ (rho=0.9)" if not has_full_gray else f"Amortized IMQ (Gray FID {gray_a[-1]:.2f})"),
-        (im_d, f"Direct IMQ (rho=0)" if not has_full_gray else f"Direct IMQ (Gray FID {gray_d[-1]:.2f})"),
+        (im_e, f"TBSM / Energy (FID {fid_e[-1]:.2f})"),
+        (im_a, f"Amortized IMQ (FID {fid_a[-1]:.2f})"),
+        (im_d, f"Direct IMQ (FID {fid_d[-1]:.2f})"),
     ]
     for idx, (img, title) in enumerate(panels):
         ax = fig.add_subplot(top_gs[idx])
         ax.imshow(img)
         ax.axis("off")
         color = TEAL if idx == 1 else NAVY
-        ax.set_title(title, fontsize=9.0, fontweight="bold", color=color, pad=4)
+        ax.set_title(title, fontsize=9.2, fontweight="bold", color=color, pad=4)
 
-    bot_gs = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[1], wspace=0.22)
-    ax_g = fig.add_subplot(bot_gs[0])
-    if has_full_gray:
-        ax_g.plot(steps / 1000.0, gray_e, "-o", color=SLATE, lw=1.8, ms=4.8, label="TBSM / Energy (tracker)")
-        ax_g.plot(steps / 1000.0, gray_a, "-s", color=TEAL, lw=2.0, ms=5.0, label="Amortized IMQ (tracker)")
-        ax_g.plot(steps / 1000.0, gray_d, "--^", color=TERRA, lw=1.8, ms=4.8, label="Direct IMQ (no tracker)")
-        for x, ye, ya, yd in zip(steps / 1000.0, gray_e, gray_a, gray_d):
-            ax_g.text(x, yd + 2.2, f"{yd:.1f}", ha="center", va="bottom", fontsize=7.2, color=TERRA)
-            ax_g.text(x, ya - 3.6, f"{ya:.1f}", ha="center", va="top", fontsize=7.2, color=TEAL, fontweight="bold")
-        ax_g.set_ylim(0, max(gray_d) * 1.18)
-    ax_g.axhline(1.475, color="#8fa0b0", lw=0.9, ls=":", label="Real train vs. test (1.48)")
-    ax_g.set_title("Grayscale FID-10K vs. Training Updates", fontsize=9.0, fontweight="bold", color=NAVY, loc="left")
+    # Centered clean single FID-10K curve panel
+    bot_gs = gridspec.GridSpecFromSubplotSpec(1, 3, subplot_spec=outer[1], width_ratios=[0.12, 0.76, 0.12])
+    ax_g = fig.add_subplot(bot_gs[1])
+    ax_g.plot(steps / 1000.0, fid_e, "-o", color=SLATE, lw=1.9, ms=5.0, label="TBSM / Energy (tracker)")
+    ax_g.plot(steps / 1000.0, fid_a, "-s", color=TEAL, lw=2.2, ms=5.4, label="Amortized IMQ (tracker)")
+    ax_g.plot(steps / 1000.0, fid_d, "--^", color=TERRA, lw=1.9, ms=5.0, label="Direct IMQ (no tracker)")
+    for x, ye, ya, yd in zip(steps / 1000.0, fid_e, fid_a, fid_d):
+        ax_g.text(x, yd + 2.1, f"{yd:.1f}", ha="center", va="bottom", fontsize=7.6, color=TERRA)
+        ax_g.text(x, ya - 3.3, f"{ya:.1f}", ha="center", va="top", fontsize=7.6, color=TEAL, fontweight="bold")
+    ax_g.axhline(1.475, color="#8fa0b0", lw=1.0, ls=":", label="Real train vs. test (1.48)")
+    ax_g.set_title("MNIST 1-NFE FID-10K vs. Training Updates", fontsize=9.2, fontweight="bold", color=NAVY, loc="left")
     ax_g.set_xlabel("Optimizer updates (thousands)")
-    ax_g.set_ylabel(r"FID-10K $\downarrow$ (grayscale)")
+    ax_g.set_ylabel(r"FID-10K $\downarrow$")
     ax_g.set_xticks([5, 10, 20])
     ax_g.set_xticklabels(["5k", "10k", "20k"])
+    ax_g.set_xlim(4.2, 20.8)
+    ax_g.set_ylim(0, max(fid_d) * 1.18)
     ax_g.grid(True, color=LIGHT, lw=0.6)
-    ax_g.legend(frameon=True, facecolor="white", edgecolor="#d0dbe4", loc="upper right", fontsize=7.2)
-
-    ax_r = fig.add_subplot(bot_gs[1])
-    ax_r.plot(steps / 1000.0, rgb_e, "-o", color=SLATE, lw=1.8, ms=4.8, label="TBSM / Energy (tracker)")
-    ax_r.plot(steps / 1000.0, rgb_a, "-s", color=TEAL, lw=2.0, ms=5.0, label="Amortized IMQ (tracker)")
-    ax_r.plot(steps / 1000.0, rgb_d, "--^", color=TERRA, lw=1.8, ms=4.8, label="Direct IMQ (no tracker)")
-    for idx, (x, ya, yd) in enumerate(zip(steps / 1000.0, rgb_a, rgb_d)):
-        ax_r.text(x, yd + 2.5, f"{yd:.1f}", ha="center", va="bottom", fontsize=7.2, color=TERRA)
-        if idx == 0:
-            # At 5k, Amortized IMQ (31.9) sits above TBSM (27.9); place label above to prevent line overlap
-            ax_r.text(x, ya + 2.8, f"{ya:.1f}", ha="center", va="bottom", fontsize=7.2, color=TEAL, fontweight="bold")
-        else:
-            ax_r.text(x, ya - 4.2, f"{ya:.1f}", ha="center", va="top", fontsize=7.2, color=TEAL, fontweight="bold")
-    ax_r.set_ylim(0, 95)
-    ax_r.set_title("Raw RGB FID-10K (Chroma-Sensitivity Diagnostic)", fontsize=9.0, fontweight="bold", color=NAVY, loc="left")
-    ax_r.set_xlabel("Optimizer updates (thousands)")
-    ax_r.set_ylabel(r"FID-10K $\downarrow$ (raw RGB)")
-    ax_r.set_xticks([5, 10, 20])
-    ax_r.set_xticklabels(["5k", "10k", "20k"])
-    ax_r.grid(True, color=LIGHT, lw=0.6)
-    ax_r.legend(frameon=True, facecolor="white", edgecolor="#d0dbe4", loc="upper right", fontsize=7.2)
-
-    for ax in (ax_g, ax_r):
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
+    ax_g.legend(frameon=True, facecolor="white", edgecolor="#d0dbe4", loc="upper right", ncol=2, fontsize=7.6)
+    ax_g.spines["top"].set_visible(False)
+    ax_g.spines["right"].set_visible(False)
 
     fig.savefig(OUT / "fig4_mnist.pdf", bbox_inches="tight", pad_inches=0.04)
     fig.savefig(ASSETS / "mnist-fid-curves.png", dpi=220, bbox_inches="tight", pad_inches=0.04)

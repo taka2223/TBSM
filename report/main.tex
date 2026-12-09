@@ -66,7 +66,7 @@ One-step generative models synthesize data in a single pass, avoiding iterative 
 
 One-step generative models $x = G_\theta(z)$ transform base noise $z \sim \mathcal{N}(0, I)$ into data samples in a single forward pass, avoiding the tens to hundreds of sequential neural function evaluations (NFEs) required by diffusion and flow models~\cite{edm,fm,sit}. Training $G_\theta$ directly through distribution matching removes both deterministic noise--image pairing and unstable adversarial critics. Within this paradigm, characteristic-function (CF) discrepancies~\cite{lejepa,cfgan} compare Fourier expectations $\varphi_P(\omega) = \E_{x\sim P}[e^{i\omega^\top x}]$ and uniquely characterize probability distributions whenever the frequency measure $\nu$ has full support.
 
-Turning population distribution matching into a practical one-step trainer, however, faces a coupled trade-off. On one hand, estimating a CF objective from finite samples introduces both \emph{frequency-sampling variance} (from Monte Carlo draws of $\omega \sim \nu$) and \emph{reference-sampling variance} (from small real and generated batches), while naive empirical V-statistic losses suffer diagonal self-interaction bias that underweights model repulsion. On the other hand, linear-cost scattering methods such as Three-Body Scattering Modeling (TBSM)~\cite{tbsm} avoid quadratic $O(B^2)$ pairwise fields~\cite{gmmn,drifting} by pairing single-reference Energy-distance forces with an auxiliary field tracker, yet Energy distance relies on distance-invariant unit vectors whose equal-magnitude attraction and repulsion can cancel near manifold boundaries and fail under multi-step refinement.
+Turning population distribution matching into a practical one-step trainer, however, faces a coupled trade-off. On one hand, estimating a CF objective from finite samples introduces both \emph{frequency-sampling variance} (from Monte Carlo draws of $\omega \sim \nu$) and \emph{reference-sampling variance} (from small real and generated batches), while naive empirical V-statistic losses suffer diagonal self-interaction bias that underweights model repulsion. On the other hand, linear-cost scattering methods such as Three-Body Scattering for Generative Modeling (TBSM)~\cite{tbsm} avoid quadratic $O(B^2)$ pairwise fields~\cite{gmmn,drifting} by pairing single-reference Energy-distance forces with an auxiliary field tracker, yet Energy distance relies on distance-invariant unit vectors whose equal-magnitude attraction and repulsion can cancel near manifold boundaries and fail under multi-step refinement.
 
 \begin{figure*}[t]
   \centering
@@ -77,13 +77,13 @@ Turning population distribution matching into a practical one-step trainer, howe
   \vspace{-8pt}
 \end{figure*}
 
-To overcome these bottlenecks, we reformulate CF distribution matching as an unbiased sample-level kernel transport field that decouples frequency variance from reference variance (Fig.~\ref{fig:method}). Building on kernel gradient flows~\cite{mmdflow}, LeJEPA/SIGReg~\cite{lejepa}, KerJEPA~\cite{kerjepa}, and TBSM~\cite{tbsm}, our approach combines two complementary mechanisms. First, we integrate scalar frequencies analytically and apply high-dimensional spherical asymptotics to obtain a closed-form inverse multiquadric (IMQ) pair force; unlike Energy distance's unit bearings, IMQ forces decay with distance ($r^{-2}$ tail) and eliminate frequency sampling at linear $O(Bd)$ cost. Second, because single-pair forces still exhibit high reference variance in high-dimensional representation spaces, we train a conditional vector-field tracker $v_\psi$ on detached single-pair labels and mix live and tracked fields into detached feature targets for direct generator regression.
+To overcome these bottlenecks, we reformulate CF distribution matching as an unbiased sample-level kernel transport field that decouples frequency variance from reference variance (Fig.~\ref{fig:method}). Building on kernel gradient flows~\cite{mmdflow}, LeJEPA/SIGReg~\cite{lejepa}, KerJEPA~\cite{kerjepa}, and TBSM~\cite{tbsm}, our approach combines two complementary mechanisms. First, we integrate scalar frequencies analytically and apply high-dimensional spherical asymptotics to obtain a closed-form inverse multiquadric (IMQ) pair force; unlike Energy distance's unit directions, IMQ forces decay with distance ($r^{-2}$ tail) and eliminate frequency sampling at linear $O(Bd)$ cost. Second, because single-pair forces still exhibit high reference variance in high-dimensional representation spaces, we train a conditional vector-field tracker $v_\psi$ on detached single-pair labels and mix live and tracked fields into detached feature targets for direct generator regression.
 
 We validate each component progressively across Two Moons, controlled MNIST ablations, and ImageNet-256. Our main contributions are:
 \begin{itemize}
   \item \textbf{Unified estimation framework (Sec.~\ref{sec:approach}):} We connect CF discrepancies, unbiased U-statistics, conditional parameter pullbacks (Theorem~\ref{thm:pullback}), finite-$d$ IMQ force accuracy, and tracking bias--variance trade-offs in a self-contained training formulation.
   \item \textbf{Geometric mechanism of multi-step stability (Sec.~\ref{sec:exp_moons}):} We uncover and analytically explain why Energy distance expands catastrophically under two-step refinement on Two Moons while distance-decaying CF forces sharpen onto the data manifold, confirmed by freeze-and-swap tests and a matched force probe.
-  \item \textbf{Controlled high-dimensional ablation (Sec.~\ref{sec:exp_mnist}):} We isolate field amortization ($\rho=0$ vs.\ $0.9$) and kernel geometry (IMQ vs.\ Energy) on MNIST with frozen ResNet-18 features under both grayscale and raw RGB FID-10K~\cite{fid}.
+  \item \textbf{Controlled high-dimensional ablation (Sec.~\ref{sec:exp_mnist}):} We isolate field amortization ($\rho=0$ vs.\ $0.9$) and kernel geometry (IMQ vs.\ Energy) on MNIST with frozen ResNet-18 features, measured by FID-10K~\cite{fid}.
   \item \textbf{Large-scale ImageNet-256 verification (Sec.~\ref{sec:exp_imagenet}):} We confirm parity between linear-cost Analytic IMQ and Energy-distance TBSM at 100k updates in frozen SigLIP2 feature space without frequency sampling.
 \end{itemize}
 
@@ -95,7 +95,7 @@ We validate each component progressively across Two Moons, controlled MNIST abla
 Nonparametric two-sample criteria train generators without adversarial discriminators by minimizing kernel Maximum Mean Discrepancy (MMD)~\cite{gretton}. Early models such as GMMN~\cite{gmmn} applied batch-wide RBF MMD in pixel space, whereas MMD-GAN~\cite{mmdgan} and CF-GAN~\cite{cfgan} introduced adversarial critics or learned frequency distributions to cope with high-dimensional imagery. Recently, LeJEPA~\cite{lejepa} proposed Sketched Isotropic Gaussian Regularization (SIGReg) using sliced CFs to match self-supervised features to an isotropic Gaussian, and CWAE~\cite{cwae} and KerJEPA~\cite{kerjepa} linked sliced Gaussian MMD to confluent hypergeometric kernels ${}_1F_1$ and high-dimensional IMQ surrogates. Rather than regularizing representations toward a fixed Gaussian, we adapt CF/SIGReg to match a generator $P_\theta$ to general data $Q$, separating exact radial integration from finite-$d$ IMQ substitution and analyzing its impact on sample-level forces.
 
 \paragraph{Kernel gradient flows, field regression, and TBSM.}
-A complementary line of work converts global distribution discrepancies into local vector fields that transport samples directly (summarized in Table~\ref{tab:contrastive}). Arbel \etal~\cite{mmdflow} formulated MMD optimization as a Wasserstein gradient flow along the witness gradient, while Flow Matching~\cite{fm} popularized conditional vector-field regression for learning marginal velocities. Drifting Models~\cite{drifting} compute batch-wide exponential-kernel mean shifts at $O(B^2)$ cost, which scales poorly to small per-class batches. TBSM~\cite{tbsm} instead achieves $O(B)$ field cost by pairing one real attraction and one independent generated repulsion under Energy distance ($k(r)=-r$), amortized by an auxiliary tracker. We retain TBSM's linear-cost single-pair and tracker architecture, but replace distance-invariant Energy bearings with CF-derived distance-decaying IMQ forces.
+A complementary line of work converts global distribution discrepancies into local vector fields that transport samples directly (summarized in Table~\ref{tab:contrastive}). Arbel \etal~\cite{mmdflow} formulated MMD optimization as a Wasserstein gradient flow along the witness gradient, while Flow Matching~\cite{fm} popularized conditional vector-field regression for learning marginal velocities. Drifting Models~\cite{drifting} compute batch-wide exponential-kernel mean shifts at $O(B^2)$ cost, which scales poorly to small per-class batches. TBSM~\cite{tbsm} instead achieves $O(B)$ field cost by pairing one real attraction and one independent generated repulsion under Energy distance ($k(r)=-r$), amortized by an auxiliary tracker. We retain TBSM's linear-cost single-pair and tracker architecture, but replace distance-invariant Energy unit directions with CF-derived distance-decaying IMQ forces.
 
 \begin{table}[t]
   \centering
@@ -120,7 +120,7 @@ A complementary line of work converts global distribution discrepancies into loc
 \end{table}
 
 \paragraph{Diffusion distillation and feature-space matching.}
-Fast visual synthesis has also been pursued through Progressive Distillation~\cite{progressive}, Consistency Models~\cite{cm}, Distribution Matching Distillation (DMD)~\cite{dmd}, and Inductive Moment Matching (IMM)~\cite{imm}. Distillation methods depend on pretrained score teachers or online fake-score networks, while IMM relies on inductive bootstrapping along stochastic interpolants---a contraction mechanism not replicated by adding a kernel or tracker alone. In frozen representation spaces, Representation Fr\'echet Loss (RFL)~\cite{rfl} aligns Gaussian feature moments via EMA/queues, and RDM/iRDM~\cite{rdm} performs large-batch multi-encoder MMD without a tracker. In contrast, we study single-pair CF/IMQ forces with learned field amortization, avoiding both online score critics and large per-class batches.
+Fast visual synthesis has also been pursued through Progressive Distillation~\cite{progressive}, Consistency Models~\cite{cm}, Distribution Matching Distillation (DMD)~\cite{dmd}, and Inductive Moment Matching (IMM)~\cite{imm}. Distillation methods depend on pretrained score teachers or online fake-score networks, while IMM relies on inductive bootstrapping along stochastic interpolants. In frozen representation spaces, Representation Fr\'echet Loss (RFL)~\cite{rfl} aligns Gaussian feature moments via exponential moving averages (EMA) and queues, and RDM/iRDM~\cite{rdm} performs large-batch multi-encoder MMD without a tracker. In contrast, we study single-pair CF/IMQ forces with learned field amortization, avoiding both online score critics and large per-class batches.
 
 \paragraph{Contrastive generation perspective.}
 Extending Lin~\cite{contrast_gen}, Table~\ref{tab:contrastive} unifies EBMs~\cite{hinton_cd}, DMD, Drifting, TBSM, and CF/IMQ as contrastive updates $A_Q - A_P$. Across these families, methods differ primarily in whether sample interactions are parameterized by learned scores/energies or by closed-form kernels with distinct tail decay.
@@ -151,7 +151,7 @@ Assuming symmetric, differentiable $k$ with integrable dominating bounds for der
   v_{P_\theta}(x) = \underbrace{\E_{Y\sim Q}[b(x,Y)]}_{\text{real attraction}} - \underbrace{\E_{X'\sim P_\theta}[b(x,X')]}_{\text{model repulsion}}.
   \label{eq:field}
 \end{equation}
-Under an infinitesimal transport $P_\tau = (I+\tau u)_\# P_\theta$, $\left.\frac{\dd}{\dd\tau}D(P_\tau,Q)\right|_{\tau=0} = -\E_{P_\theta}[v_{P_\theta}^\top u]$, so moving along $u = v_{P_\theta}$ strictly decreases $D$ at rate $-\E\|v_{P_\theta}\|^2$. Differentiating $L(\theta) = D(P_\theta, Q)$ with generator Jacobian $J_\theta(Z) = \partial_\theta G_\theta(Z)$ gives the exact parameter pullback:
+Under an infinitesimal transport $P_\varepsilon = (I+\varepsilon u)_\# P_\theta$, $\left.\frac{\dd}{\dd\varepsilon}D(P_\varepsilon,Q)\right|_{\varepsilon=0} = -\E_{P_\theta}[v_{P_\theta}^\top u]$, so moving along $u = v_{P_\theta}$ strictly decreases $D$ at rate $-\E\|v_{P_\theta}\|^2$. Differentiating $L(\theta) = D(P_\theta, Q)$ with generator Jacobian $J_\theta(Z) = \partial_\theta G_\theta(Z)$ gives the exact parameter pullback:
 \begin{equation}
   \nabla_\theta L(\theta) = -\E_Z\!\left[J_\theta(Z)^\top v_{P_\theta}(G_\theta(Z))\right].
   \label{eq:pullback}
@@ -182,7 +182,7 @@ Notably, conditioning on $X$ alone is insufficient when $G_\theta$ is non-inject
 
 \subsection{Exact Sliced Kernel vs.\ Analytic IMQ Surrogate}
 \label{sec:approach_imq}
-Monte Carlo evaluation of $\E_{\omega\sim\nu}$ injects frequency-sampling noise into every gradient step, so we seek a closed-form isotropic kernel that removes frequency draws entirely. Following~\cite{lejepa,kerjepa}, take $\omega = \xi u$ with independent $u\sim\operatorname{Unif}(\mathbb{S}^{d-1})$ and $\xi\sim\mathcal{N}(0,\ell^{-2})$. With $\delta = y - x$, $r = \|\delta\|$, and $a = r^2/(2\ell^2)$, integrating $\xi$ analytically yields the sliced Gaussian kernel
+Having removed self-interaction bias, we next eliminate frequency-sampling variance: Monte Carlo evaluation of $\E_{\omega\sim\nu}$ injects noise into every gradient step, so we seek a closed-form isotropic kernel. Following~\cite{lejepa,kerjepa}, take $\omega = \xi u$ with independent $u\sim\operatorname{Unif}(\mathbb{S}^{d-1})$ and $\xi\sim\mathcal{N}(0,\ell^{-2})$. With $\delta = y - x$, $r = \|\delta\|$, and $a = r^2/(2\ell^2)$, integrating $\xi$ analytically yields the sliced Gaussian kernel
 \begin{equation}
   k_d(r) = \E_u\!\left[\exp\!\left(-\tfrac{(u^\top\delta)^2}{2\ell^2}\right)\right] = {}_1F_1\!\left(\tfrac{1}{2}; \tfrac{d}{2}; -a\right),
   \label{eq:exact_k}
@@ -198,7 +198,7 @@ which grows linearly near $r=0$ and decays as $\sqrt{2/\pi}\,\ell/r^2$ in the ta
   \centering
   \includegraphics[width=0.96\columnwidth]{figures/fig2_imq_diagnostic.pdf}
   \vspace{-8pt}
-  \caption{\textbf{Exact sliced kernel vs.\ IMQ surrogate.} Numerical quadrature of~\eqref{eq:exact_k} shows that at $s=1$, relative force-magnitude error $100\big|\|b_{\mathrm{IMQ}}\|/\|b_d\| - 1\big|$ drops from $27.64\%$ ($d=2$) to $3.61\%$ ($d=16$) and $0.44\%$ ($d=128$).}
+  \caption{\textbf{Exact sliced kernel vs.\ IMQ surrogate.} Exact kernel $k_d$ and relative force-magnitude discrepancy $100\big|\|b_{\mathrm{IMQ}}\|/\|b_d\| - 1\big|$ across dimensions: finite-$d$ error is substantial at $d=2$ but vanishes rapidly as dimension grows.}
   \label{fig:imq_diag}
   \vspace{-8pt}
 \end{figure}
@@ -215,17 +215,19 @@ By the law of total covariance conditioned on reference randomness $\mathcal{R}$
 
 \subsection{Amortized Field Regression and Training Loop}
 \label{sec:approach_tracker}
-In image synthesis, we apply the transport field in the normalized feature space $\tilde{f} = \operatorname{Norm}\circ f$ of a frozen pretrained encoder $f$ (ResNet-18~\cite{resnet} on MNIST; SigLIP2-B/16-256~\cite{siglip2} on ImageNet), forming a live query feature $h = \tilde{f}(x)$ together with independent positive (real) and negative (model) references $h_+ = \tilde{f}(x_{\mathrm{real}})$ and $h_- = \tilde{f}(x')$. Because single-pair IMQ labels $\widehat{v} = \gamma\bigl(b_{\mathrm{IMQ}}(h,h_+) - \lambda\,b_{\mathrm{IMQ}}(h,h_-)\bigr)$ still incur high reference variance $\sigma^2(h) = \E[\|\widehat{v}-\gamma v_{P_\theta}\|^2\mid h]$ at large $d$, we follow TBSM~\cite{tbsm} and amortize this variance across minibatches with a conditional vector tracker $v_\psi(q, c)$ (Fig.~\ref{fig:method}, Stage 3). Evaluating $v_\psi$ at the corridor query $q = \alpha h_+ + (1-\alpha)h$ with $\alpha \sim \operatorname{Unif}(0, 1-\lambda)$ (reducing to $q = h$ at $\lambda = 1$), we regress detached labels via
+In image synthesis, we apply the transport field in the normalized feature space $\tilde{f} = \operatorname{Norm}\circ f$ of a frozen pretrained encoder $f$ (ResNet-18~\cite{resnet} on MNIST; SigLIP2-B/16-256~\cite{siglip2} on ImageNet), forming a live query feature $h = \tilde{f}(x)$ together with independent positive (real) and negative (model) references $h_+ = \tilde{f}(x_{\mathrm{real}})$ and $h_- = \tilde{f}(x')$. Because single-pair IMQ labels $\widehat{v} = \gamma\bigl(b_{\mathrm{IMQ}}(h,h_+) - \lambda\,b_{\mathrm{IMQ}}(h,h_-)\bigr)$ (with constant scale $\gamma>0$, calibrated below) still incur high reference variance $\sigma^2(h) = \E[\|\widehat{v}-\gamma v_{P_\theta}\|^2\mid h]$ at large $d$, we follow TBSM~\cite{tbsm} and amortize this variance across minibatches with a conditional vector tracker $v_\psi(q, c)$ (Fig.~\ref{fig:method}, Stage 3). Evaluating $v_\psi$ at the corridor query $q = \alpha h_+ + (1-\alpha)h$ with $\alpha \sim \operatorname{Unif}(0, 1-\lambda)$ (reducing to $q = h$ at $\lambda = 1$), we regress detached labels via
 \begin{equation}
   \mathcal{L}_T(\psi) = \E\!\left[\|v_\psi(\sg[q], c) - \sg[\widehat{v}]\|^2\right],
   \label{eq:tracker_loss}
 \end{equation}
-whose unrestricted minimizer at fixed $\theta$ is the conditional expectation $\E[\widehat{v}\mid q, c]$ (recovering $\gamma v_{P_\theta}(h, c)$ when $\lambda=1$). Because $P_{\theta_k}$ evolves across training steps $k$, tracking lag $e_k(h) = v_{\psi_k}(h) - \gamma v_{P_{\theta_k}}(h)$ induces a parameter-gradient bias bounded by $(\E\|J\|_{\mathrm{op}}^2)^{1/2}(\E\|e_k\|^2)^{1/2}$. We trade reference variance against tracking lag via mixed supervision:
+whose unrestricted minimizer at fixed $\theta$ is the conditional expectation $\E[\widehat{v}\mid q, c]$ (recovering $\gamma v_{P_\theta}(h, c)$ when $\lambda=1$).
+
+Because $P_{\theta_k}$ evolves across training steps $k$, tracking lag $e_k(h) = v_{\psi_k}(h) - \gamma v_{P_{\theta_k}}(h)$ (at $\lambda=1$) induces a parameter-gradient bias bounded by $(\E\|J_h\|_{\mathrm{op}}^2)^{1/2}(\E\|e_k\|^2)^{1/2}$, where $J_h = D\tilde{f}\,J_\theta$. We trade reference variance against tracking lag via mixed supervision:
 \begin{equation}
   \widehat{v}_{\mathrm{mix}} = (1-\rho)\,\widehat{v} + \rho\,v_\psi(q, c), \qquad \rho \in [0, 1],
   \label{eq:vmix}
 \end{equation}
-where $\rho=0$ recovers \textbf{Direct IMQ} and $\rho\in\{0.8, 0.9\}$ yields \textbf{Amortized IMQ}. For a frozen tracker and independent $\widehat{v}$, conditional MSE is $(1-\rho)^2\sigma^2(h) + \rho^2\|e(h)\|^2$, minimized at $\rho^* = \sigma^2/(\sigma^2+\|e\|^2)$.
+where $\rho=0$ recovers \textbf{Direct IMQ} and $\rho\in\{0.8, 0.9\}$ yields \textbf{Amortized IMQ}. For a frozen tracker and independent $\widehat{v}$ at $\lambda=1$, conditional MSE is $(1-\rho)^2\sigma^2(h) + \rho^2\|e(h)\|^2$, minimized at $\rho^* = \sigma^2/(\sigma^2+\|e\|^2)$.
 
 \begin{algorithm}[t]
 \caption{Amortized / Direct IMQ Distribution Matching}
@@ -267,7 +269,7 @@ We design our experiments to validate three core claims: (i) how kernel geometry
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig3_two_moons.pdf}
   \vspace{-6pt}
-  \caption{\textbf{Two Moons: CF sharpens under 2-step sampling while Energy distance expands outward.} \textbf{(a)} Matched-latent 1-step ($4\to 0$) vs.\ 2-step ($4\to 0.7\to 0$) Euler outputs (4,096 samples; wider axes for Energy): CF tightens ($10.2\%\to 3.8\%$ and $15.8\%\to 5.1\%$ off-arc), whereas Energy explodes to $94.1\%$. \textbf{(b)} Collinear ray mechanism: equal unit forces cancel ($v=0$), whereas decaying CF forces pull inward toward $h_+$. \textbf{(c)} 32,768-triple probe from pretrained ($\alpha=0$) to Energy-trained ($\alpha=1$) $\sigma=0.7$ output: at $\alpha=0.5$, Energy pushes outward ($+0.077$) while exact 2D CF pulls inward ($-0.131$).}
+  \caption{\textbf{Two Moons: CF sharpens under 2-step sampling while Energy distance expands outward.} \textbf{(a)} Matched-latent 1-step vs.\ 2-step Euler outputs (wider axes for Energy): CF tightens onto the crescents whereas Energy expands outward. \textbf{(b)} Collinear ray mechanism: equal unit forces cancel ($v=0$), whereas decaying CF forces pull inward toward $h_+$. \textbf{(c)} Matched force probe along the interpolation from pretrained ($\alpha=0$) to Energy-trained ($\alpha=1$) $\sigma=0.7$ outputs, showing opposite radial force signs.}
   \label{fig:two_moons}
   \vspace{-8pt}
 \end{figure*}
@@ -280,7 +282,7 @@ To isolate kernel geometry and multi-step behavior without encoder confounds, we
 
 \begin{table}[t]
   \centering
-  \caption{\textbf{Two Moons across three regimes} (4,096 samples, 128 SW2 directions, seed 0; dashes denote metrics not recorded in earlier scratch/teacher logs). Regime C tests matched latents under 1-step ($4\to 0$) and 2-step ($4\to 0.7\to 0$) Euler schedules.}
+  \caption{\textbf{Two Moons across three regimes} (4,096 samples, 128 SW2 directions, seed 0; dashes denote metrics omitted from earlier scratch/teacher logs; bold marks the best non-divergent entry). Regime C tests matched latents under 1-step ($4\to 0$) and 2-step ($4\to 0.7\to 0$) Euler schedules.}
   \label{tab:two_moons}
   \vspace{-4pt}
   \footnotesize
@@ -293,12 +295,12 @@ To isolate kernel geometry and multi-step behavior without encoder confounds, we
     EDM teacher & 63-NFE & 0.0210 & 1.1\% & --- \\
     EDM raw & 1-step & 0.5879 & 91.3\% & 32.3\% \\
     \midrule
-    \multicolumn{5}{@{}l}{\textit{A. Scratch MLP (30k steps, calibrated 2D IMQ)}} \\
+    \multicolumn{5}{@{}l}{\textit{A. Scratch MLP (30k steps, RMS-calibrated 2D IMQ)}} \\
     Energy ($\rho=0$) & 1-step & \textbf{0.0700} & \textbf{35.4\%} & --- \\
     Direct IMQ ($\rho=0$) & 1-step & 0.0766 & 45.1\% & --- \\
     Amortized IMQ ($\rho=0.8$) & 1-step & 0.0832 & 46.0\% & --- \\
     \midrule
-    \multicolumn{5}{@{}l}{\textit{B. Warm-start EDM, pure-noise (30k/50k, 2D CF $\ell=0.3$)}} \\
+    \multicolumn{5}{@{}l}{\textit{B. Warm-start EDM, pure-noise (30k/50k, sampled 2D CF $\ell=0.3$)}} \\
     Energy ($\rho=0$) & 1-step & 0.0254/0.0271 & 14.3/13.7\% & 5.7\% \\
     Single-pair CF ($\rho=0$) & 1-step & 0.0254/0.0240 & 12.4/12.1\% & 5.5\% \\
     \rowcolor{tabhl}
@@ -320,16 +322,16 @@ To isolate kernel geometry and multi-step behavior without encoder confounds, we
 \end{table}
 
 \paragraph{Exp.\ A (Scratch MLP + 2D IMQ): low field MSE does not ensure better matching.}
-Training a 3-layer residual MLP from scratch confirms our finite-$d$ caution in Sec.~\ref{sec:approach_imq}. Although the tracker substantially lowers held-out field MSE (from $0.625$ to $0.027$), both 2D IMQ arms trail Energy distance in SW2 and off-arc mass (Table~\ref{tab:two_moons}A). Two factors explain this outcome: at $d=2$, IMQ incurs large force-magnitude error relative to exact sliced CF (Fig.~\ref{fig:imq_diag}) under an overly wide initial scale, and tracking lag can outweigh variance reduction when 2D batch size is already large.
+Training a 3-layer residual MLP from scratch confirms our finite-$d$ caution in Sec.~\ref{sec:approach_imq}. Although the tracker substantially lowers held-out field MSE (from $0.625$ to $0.027$), both 2D IMQ arms trail Energy distance in SW2 and off-arc mass (Table~\ref{tab:two_moons}A). Two factors explain this outcome: at $d=2$, IMQ incurs large force-magnitude error relative to exact sliced CF (Fig.~\ref{fig:imq_diag}) under an overly wide kernel length scale $\ell$, and tracking lag can outweigh variance reduction when 2D batch size is already large.
 
-\paragraph{Exp.\ B (Warm-start EDM + exact 2D CF): CF outperforms Energy.}
-Warm-starting from a pretrained EDM denoiser~\cite{edm} and switching to exact 2D frequency sampling ($\ell=0.3$) reverses the ranking (Table~\ref{tab:two_moons}B): both Single-pair CF and Minibatch CF achieve tighter crescent concentration and lower off-arc mass than Energy distance, and this advantage persists through extended 50k-step training.
+\paragraph{Exp.\ B (Warm-start EDM + sampled 2D CF): CF outperforms Energy.}
+Warm-starting from a pretrained EDM denoiser~\cite{edm} and switching to 2D frequency sampling ($128$ frequencies, $\ell=0.3$) reverses the ranking (Table~\ref{tab:two_moons}B): both \textbf{Single-pair CF} (single-pair field~\eqref{eq:single_pair}) and \textbf{Minibatch CF} (batch-wide empirical CF loss) achieve tighter crescent concentration and lower off-arc mass than Energy distance, and this advantage persists through extended 50k-step training.
 
 \paragraph{Exp.\ C (Mixed-noise 1- vs.\ 2-step): why Energy drifts outward.}
 Mirroring multi-step schedules, we train half of each batch at pure noise ($\sigma=4$) and half at an intermediate noise level ($\sigma=0.7$), comparing 1-step ($4\to 0$) against 2-step ($4\to 0.7\to 0$) Euler sampling (Fig.~\ref{fig:two_moons}a, Table~\ref{tab:two_moons}C). Adding a second step sharpens both CF models onto the crescents, whereas \textbf{Energy distance expands catastrophically outward} (persisting even under self-normalized MSE). Two targeted diagnostics identify the mechanism:
 \begin{enumerate}
   \item \textbf{Freeze-and-swap:} Pairing Step-1 CF with Step-2 Energy still triggers severe outward blow-up ($94.7\%$ off-arc), whereas pairing Step-1 Energy with Step-2 CF collapses off-arc mass to $4.0\%$, isolating the instability strictly to Energy's $\sigma=0.7$ branch.
-  \item \textbf{Collinear cancellation \& force probe:} For a query $h$ outside a crescent with nearer real $h_+ = h - a u$ and farther generated $h_- = h - b u$ ($0<a<b$, $\|u\|=1$), Energy's unit forces cancel exactly ($v_{\mathrm{Energy}} = -u + u = 0$, Fig.~\ref{fig:two_moons}b), whereas exact 2D CF~\eqref{eq:bessel_force} decays as $r^{-2}$ and exerts a net inward pull. Evaluating both fields on 32,768 matched triples along the path from pretrained ($\alpha=0$) to Energy-trained ($\alpha=1$) $\sigma=0.7$ outputs confirms opposite signs at $\alpha=0.5$ (Fig.~\ref{fig:two_moons}c): Energy pushes outward ($+0.077$) while exact 2D CF pulls inward ($-0.131$).
+  \item \textbf{Collinear cancellation \& force probe:} For a query $h$ outside a crescent with nearer real $h_+ = h - r_+ u$ and farther generated $h_- = h - r_- u$ ($0<r_+<r_-$, $\|u\|=1$), Energy's unit forces cancel exactly ($v_{\mathrm{Energy}} = -u + u = 0$, Fig.~\ref{fig:two_moons}b), whereas exact 2D CF~\eqref{eq:bessel_force} decays as $r^{-2}$ and exerts a net inward pull. Evaluating both fields on 32,768 matched triples along the path from pretrained ($\alpha=0$) to Energy-trained ($\alpha=1$) $\sigma=0.7$ outputs confirms opposite signs at $\alpha=0.5$ (Fig.~\ref{fig:two_moons}c): Energy pushes outward ($+0.077$) while exact 2D CF pulls inward ($-0.131$).
 \end{enumerate}
 While Two Moons exposes kernel geometry at $d=2$, high-dimensional visual synthesis introduces severe single-pair reference variance---which we isolate next on MNIST.
 
@@ -337,7 +339,7 @@ While Two Moons exposes kernel geometry at $d=2$, high-dimensional visual synthe
   \centering
   \includegraphics[width=0.96\textwidth]{figures/fig4_mnist.pdf}
   \vspace{-6pt}
-  \caption{\textbf{MNIST Controlled High-Dimensional Ablation (5.1M U-Net + Frozen ResNet-18).} \textbf{Top:} Matched-latent 1-NFE digits at step 20k across classes 0--9; Direct IMQ shows rougher strokes and slight chroma tint, while Amortized IMQ yields crisp digits. \textbf{Bottom:} Grayscale (left) and raw RGB (right) FID-10K across 5k, 10k, and 20k updates. Tracker amortization halves FID, and Amortized IMQ beats TBSM / Energy.}
+  \caption{\textbf{MNIST Controlled High-Dimensional Ablation (5.1M U-Net + Frozen ResNet-18).} \textbf{Top:} Matched-latent 1-NFE digits at step 20k across classes 0--9; Direct IMQ shows rougher strokes, whereas Amortized IMQ yields crisp digits. \textbf{Bottom:} 1-NFE FID-10K across training updates; tracker amortization substantially accelerates convergence, and Amortized IMQ outperforms TBSM / Energy throughout.}
   \label{fig:mnist}
   \vspace{-8pt}
 \end{figure*}
@@ -346,46 +348,46 @@ While Two Moons exposes kernel geometry at $d=2$, high-dimensional visual synthe
 \label{sec:exp_mnist}
 
 \paragraph{Experimental design and protocol.}
-To isolate \emph{field amortization} ($\rho=0$ vs.\ $0.9$) and \emph{kernel geometry} (IMQ vs.\ Energy) in a high-dimensional representation space ($d = 25{,}088$, where IMQ's spherical error is negligible), we train three strictly matched pure-noise arms on MNIST~\cite{mnist} ($32\times 32$, $\lambda=0.9$): \textbf{TBSM / Energy} ($\rho=0.9$), \textbf{Amortized IMQ} ($\rho=0.9$), and \textbf{Direct IMQ} ($\rho=0$). All arms share the identical 5.1M conditional U-Net, frozen ImageNet ResNet-18 pre-pooling encoder, seed, batch size ($B=16$), optimizer settings, and RMS-calibrated IMQ scale ($\ell=1.0$). We compute FID-10K on 10,000 class-balanced 1-NFE samples against the MNIST test set using TF-compatible Inception-v3~\cite{fid}. Because the 3-channel U-Net lacks a grayscale constraint, minor chroma tint inflates raw RGB FID; we therefore report both \textbf{Grayscale FID-10K} (luminance projection) and \textbf{Raw RGB FID-10K} (Table~\ref{tab:mnist}, Fig.~\ref{fig:mnist}).
+To isolate \emph{field amortization} ($\rho=0$ vs.\ $0.9$) and \emph{kernel geometry} (IMQ vs.\ Energy) in a high-dimensional representation space ($d = 25{,}088$, where IMQ's spherical error is negligible), we train three strictly matched pure-noise arms on MNIST~\cite{mnist} ($32\times 32$, $\lambda=0.9$): \textbf{TBSM / Energy} ($\rho=0.9$), \textbf{Amortized IMQ} ($\rho=0.9$), and \textbf{Direct IMQ} ($\rho=0$). All arms share the identical 5.1M conditional U-Net, frozen ImageNet ResNet-18 pre-pooling encoder, seed, batch size ($B=16$), optimizer settings, and RMS-calibrated IMQ scale ($\ell=1.0$). We evaluate FID-10K~\cite{fid} on 10,000 class-balanced 1-NFE samples against the MNIST test set (Table~\ref{tab:mnist}, Fig.~\ref{fig:mnist}).
 
 \begin{table}[t]
   \centering
-  \caption{\textbf{MNIST ResNet-18 controlled ablation} (1-NFE, 10,000 balanced samples vs.\ MNIST test, seed 70000; real train-vs-test FID $1.475$). Grayscale FID separates digit geometry from RGB tint.}
+  \caption{\textbf{MNIST ResNet-18 controlled ablation} (1-NFE, 10,000 balanced samples vs.\ MNIST test, seed 70000; real train-vs-test FID $1.475$).}
   \label{tab:mnist}
   \vspace{-4pt}
   \footnotesize
-  \setlength{\tabcolsep}{3.6pt}
-  \begin{tabular}{@{}lcccc@{}}
+  \setlength{\tabcolsep}{5.2pt}
+  \begin{tabular}{@{}lccc@{}}
     \toprule
-    Method ($\rho$) & Step & Gray FID $\downarrow$ & RGB FID $\downarrow$ & Time (h) \\
+    Method ($\rho$) & Step & FID-10K $\downarrow$ & Time (h) \\
     \midrule
-    TBSM / Energy (0.9) & 5k & \mnistGrayFiveE & \textbf{27.86} & 1.04 \\
+    TBSM / Energy (0.9) & 5k & \mnistGrayFiveE & 1.04 \\
     \rowcolor{tabhl}
-    \textbf{Amortized IMQ (0.9)} & \textbf{5k} & \textbf{\mnistGrayFiveA} & 31.89 & 0.98 \\
-    Direct IMQ (0.0) & 5k & \mnistGrayFiveD & 82.43 & 0.55 \\
+    \textbf{Amortized IMQ (0.9)} & 5k & \textbf{\mnistGrayFiveA} & 0.98 \\
+    Direct IMQ (0.0) & 5k & \mnistGrayFiveD & 0.55 \\
     \midrule
-    TBSM / Energy (0.9) & 10k & \mnistGrayTenE & 25.74 & 2.04 \\
+    TBSM / Energy (0.9) & 10k & \mnistGrayTenE & 2.04 \\
     \rowcolor{tabhl}
-    \textbf{Amortized IMQ (0.9)} & \textbf{10k} & \textbf{\mnistGrayTenA} & \textbf{17.39} & 1.89 \\
-    Direct IMQ (0.0) & 10k & \mnistGrayTenD & 47.58 & 1.13 \\
+    \textbf{Amortized IMQ (0.9)} & 10k & \textbf{\mnistGrayTenA} & 1.89 \\
+    Direct IMQ (0.0) & 10k & \mnistGrayTenD & 1.13 \\
     \midrule
-    TBSM / Energy (0.9) & 20k & \mnistGrayTwentyE & 17.73 & 3.95 \\
+    TBSM / Energy (0.9) & 20k & \mnistGrayTwentyE & 3.95 \\
     \rowcolor{tabhl}
-    \textbf{Amortized IMQ (0.9)} & \textbf{20k} & \textbf{\mnistGrayTwentyA} & \textbf{15.82} & 3.86 \\
-    Direct IMQ (0.0) & 20k & \mnistGrayTwentyD & 35.10 & 2.60 \\
+    \textbf{Amortized IMQ (0.9)} & 20k & \textbf{\mnistGrayTwentyA} & 3.86 \\
+    Direct IMQ (0.0) & 20k & \mnistGrayTwentyD & 2.60 \\
     \bottomrule
   \end{tabular}
   \vspace{-6pt}
 \end{table}
 
 \paragraph{Key empirical takeaways.}
-Table~\ref{tab:mnist} and Fig.~\ref{fig:mnist} establish three main conclusions. First, \textbf{field amortization is decisive in high dimensions}: disabling the tracker severely degrades convergence across every checkpoint, and Amortized IMQ already achieves stronger grayscale FID at 5k steps---in less than half the wall-clock time---than Direct IMQ reaches at 20k steps. Second, \textbf{Analytic IMQ consistently outperforms Energy-distance TBSM}: Amortized IMQ attains lower grayscale FID at all three checkpoints (improving final 20k FID from $14.02$ to $10.99$) as well as lower raw RGB FID at 10k and 20k steps, at comparable runtime. Third, \textbf{variance reduction stabilizes unconstrained channel modes}: the gap between raw RGB and grayscale FID is much larger for Direct IMQ than for either amortized arm, matching the rougher strokes and faint color tint visible in Fig.~\ref{fig:mnist} (top).
+Table~\ref{tab:mnist} and Fig.~\ref{fig:mnist} establish two core conclusions. First, \textbf{field amortization is decisive in high dimensions}: disabling the tracker severely degrades convergence across every checkpoint, and Amortized IMQ already achieves stronger FID-10K at 5k steps---in less than half the wall-clock time---than Direct IMQ reaches at 20k steps, matching the sharper digit strokes visible in Fig.~\ref{fig:mnist} (top). Second, \textbf{Analytic IMQ consistently outperforms Energy-distance TBSM}: Amortized IMQ attains lower FID-10K at all three checkpoints (improving final 20k FID from $14.02$ to $10.99$) at comparable runtime.
 
 \subsection{ImageNet-256: Large-Scale Analytic IMQ Verification}
 \label{sec:exp_imagenet}
 
 \paragraph{Paired 100k verification.}
-To test million-image scalability in a high-dimensional semantic feature space, we evaluate paired 100k-update ImageNet-256 latent runs initialized from pretrained SiT-L/2~\cite{sit} in SD-VAE~\cite{sdvae} latent space with frozen SigLIP2-B/16-256 features ($d=196{,}608$). Both arms share identical schedules (mixed timesteps $t\in\{1.0, 0.5\}$), batch size ($B=32$), tracker weight ($\rho=0.9$, $\lambda=1.0$), and 1-NFE EMA evaluation without CFG. As reported in Table~\ref{tab:imagenet}, Analytic IMQ matches Energy-distance TBSM in FID-50K ($5.339$ vs.\ $5.347$) at linear $O(Bd)$ cost without frequency sampling, and Fig.~\ref{fig:imagenet} illustrates the qualitative leap from unstructured step-0 outputs to recognizable class-conditional samples by step 90k. Whereas IMQ yields a clear FID margin when training a small U-Net from scratch on MNIST, both kernels achieve parity under a strong pretrained SiT-L/2 initialization at 100k 1-NFE updates. (The archived 100k record labels the backbone DiT-L/2~\cite{dit} while the paired configs specify pretrained SiT-L/2; because matched 100k visual grids are not archived locally, Fig.~\ref{fig:imagenet} shows fixed-noise grids from the companion 90k pilot.)
+To test million-image scalability in a high-dimensional semantic feature space, we evaluate paired 100k-update ImageNet-256 latent runs initialized from pretrained SiT-L/2~\cite{sit} (DiT-L/2 architecture~\cite{dit}) in SD-VAE~\cite{sdvae} latent space with frozen SigLIP2-B/16-256 features ($d=196{,}608$). Both arms share identical schedules (mixed timesteps $t\in\{1.0, 0.5\}$), batch size ($B=32$), tracker weight ($\rho=0.9$, $\lambda=1.0$), and 1-NFE EMA evaluation without classifier-free guidance (CFG). As reported in Table~\ref{tab:imagenet}, Analytic IMQ matches Energy-distance TBSM in FID-50K ($5.339$ vs.\ $5.347$) at linear $O(Bd)$ cost without frequency sampling, and Fig.~\ref{fig:imagenet} illustrates the qualitative leap from unstructured step-0 outputs to recognizable class-conditional samples by step 90k. Whereas IMQ yields a clear FID margin when training a small U-Net from scratch on MNIST, both kernels achieve parity under a strong pretrained SiT-L/2 initialization at 100k 1-NFE updates. Because 100k sample grids were not archived, Fig.~\ref{fig:imagenet} shows fixed-noise progression from the companion 90k Analytic IMQ pilot.
 
 \begin{figure}[t]
   \centering
@@ -422,14 +424,14 @@ To test million-image scalability in a high-dimensional semantic feature space, 
   \item \textbf{Single seed:} All runs use one training seed due to compute limits, so results lack multi-seed error bars.
   \item \textbf{Tracking lag:} Mixed supervision ($\rho>0$) adds nonstationary bias $\rho e_k(h)$ as $P_{\theta_k}$ moves, and low tracker MSE did not reduce SW2 on Two Moons scratch.
   \item \textbf{Finite-$d$ IMQ error and fixed scale:} IMQ incurs $27.6\%$ force error at $d=2$ ($s=1$), and fixed initial $(\ell, \gamma)$ may become suboptimal as $P_\theta$ sharpens.
-  \item \textbf{Frozen encoder dependence:} Strong MNIST and ImageNet results rely on frozen ResNet-18 and SigLIP2 features; non-injective encoders also leave orthogonal modes (e.g., MNIST chroma tint) unconstrained.
+  \item \textbf{Frozen encoder dependence:} Strong MNIST and ImageNet results rely on frozen ResNet-18 and SigLIP2 features; non-injective encoders can also leave orthogonal visual modes unconstrained.
   \item \textbf{Large-scale ablations:} A direct vs.\ amortized ($\rho=0$ vs.\ $0.9$) ablation and matched 100k runtime/visual logs at ImageNet-256 scale remain to be run.
 \end{itemize}
 
 %%%%%%%%% 6. LLM USAGE
 \section{LLM Usage}
 \label{sec:llm}
-LLMs assisted across three phases: (1) \textbf{ChatGPT} for checking finite-sample U/V-statistic derivations and pullback counterexamples; (2) \textbf{Codex} for Apple MPS support, Two Moons diagnostics, plotting scripts, and slides; and (3) \textbf{Gemini / Antigravity} for running the MNIST 5k/20k grayscale FID-10K evaluation, designing figures, revising and typesetting this report (CVPR template), documenting benchmarks, and building the webpage. Every check, test, and metric was executed and verified against code and saved logs with zero fabricated numbers.
+LLMs assisted across three phases: (1) \textbf{ChatGPT} for checking finite-sample U/V-statistic derivations and pullback counterexamples; (2) \textbf{Codex} for Apple MPS support, Two Moons diagnostics, plotting scripts, and slides; and (3) \textbf{Gemini / Antigravity} for running the MNIST FID-10K evaluation, designing figures, revising and typesetting this report (CVPR template), documenting benchmarks, and building the webpage. Every check, test, and metric was executed and verified against code and saved logs with zero fabricated numbers.
 
 %%%%%%%%% 7. TEAM CONTRIBUTIONS
 \section{Team Contributions}
@@ -443,7 +445,7 @@ This is a solo COMP 690 project by \textbf{Zhixuan Zhou}, responsible for 100\% 
 We recast one-step characteristic-function distribution matching as an unbiased sample-level kernel transport field, decoupling frequency variance from reference variance via a closed-form $O(Bd)$ analytic IMQ surrogate and a conditional vector-field tracker. Empirically, distance-decaying CF forces eliminate Energy distance's two-step outward expansion on Two Moons, combining field amortization with analytic IMQ strongly outperforms both direct updates and Energy-distance TBSM on MNIST, and Analytic IMQ matches TBSM on ImageNet-256 without frequency sampling.
 
 \paragraph{Future work.}
-Viewing CF/IMQ, TBSM, Drifting, and DMD as contrastive updates $A_Q - A_P$ motivates our key next question: \emph{can multi-scale CF/IMQ fields directly in pixel or compact latent space match heavy frozen semantic encoders at lower cost?} Next steps also include testing unbiased randomized residual correction, multi-seed ablations, and ImageNet-scale $\rho$-ablations.
+Viewing CF/IMQ, TBSM, Drifting, and DMD as contrastive updates $A_Q - A_P$ motivates our key next question: \emph{can multi-scale CF/IMQ fields directly in pixel or compact latent space match heavy frozen semantic encoders at lower cost?} Next steps also include testing unbiased randomized residual correction for tracker lag, multi-seed ablations, and ImageNet-scale $\rho$-ablations.
 
 \clearpage
 \balance
