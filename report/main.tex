@@ -421,11 +421,8 @@ To evaluate Analytic IMQ on natural images in a high-dimensional semantic featur
 \section{Limitations}
 \label{sec:limitations}
 \begin{itemize}
-  \item \textbf{Single seed:} All runs use one training seed due to compute limits, so results lack multi-seed error bars.
-  \item \textbf{Tracking lag:} Mixed supervision ($\rho>0$) adds nonstationary bias $\rho e_k(h)$ as $P_{\theta_k}$ moves, and low tracker MSE did not reduce SW2 on Two Moons scratch.
-  \item \textbf{Finite-$d$ IMQ error and fixed scale:} IMQ incurs $27.6\%$ force error at $d=2$ ($s=1$), and fixed initial $(\ell, \gamma)$ may become suboptimal as $P_\theta$ sharpens.
   \item \textbf{Frozen encoder dependence:} Strong MNIST and ImageNet results rely on frozen ResNet-18 and SigLIP2 features; non-injective encoders can also leave orthogonal visual modes unconstrained.
-  \item \textbf{ImageNet-256 ablations:} A direct vs.\ amortized ($\rho=0$ vs.\ $0.9$) ablation and matched 100k runtime/visual logs on ImageNet-256 remain to be run.
+  \item \textbf{Within the contrastive generation paradigm:} After analytic simplification and field amortization, our method remains within the broader contrastive generation framework ($A_Q - A_P$, Table~\ref{tab:contrastive}). Rather than continually proposing new kernels or distances, a more fundamental open challenge is establishing principled guidelines for \emph{which} distance to use in a given regime---such as low- vs.\ high-dimensional spaces, scratch training vs.\ pretrained initialization, and single- vs.\ multi-step refinement.
 \end{itemize}
 
 %%%%%%%%% 6. LLM USAGE
